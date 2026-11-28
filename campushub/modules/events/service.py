@@ -366,6 +366,20 @@ def delete_event(event_id):
         conn.commit()
 
 
+def get_all_db_events():
+    """Return all uploaded events stored in the database (for Admin management)."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, title, category, event_date, event_time, venue,
+                   organizer, is_exclusive, created_by
+            FROM events
+            ORDER BY id DESC
+            """
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def can_post_events(student_id, is_admin):
     """Allow admins or authenticated club members to upload campus events."""
     if is_admin:

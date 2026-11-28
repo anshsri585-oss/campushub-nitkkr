@@ -19,6 +19,7 @@ from campushub.core.db import DBIntegrityError, get_db
 from campushub.core.email_service import send_otp_email
 from campushub.core.permissions import admin_required, login_required
 from campushub.modules.clubs import service as clubs_service
+from campushub.modules.events import service as events_service
 from . import service
 
 auth_bp = Blueprint(
@@ -405,12 +406,69 @@ def admin_users():
     clubs_service.ensure_starter_clubs()
     students = service.get_all_students()
     clubs_list = service.get_clubs_with_presidents()
+    all_events = events_service.get_all_db_events()
     return render_template(
         "auth/admin_users.html",
         students=students,
         clubs_list=clubs_list,
+        all_events=all_events,
         csrf_token=session.get("admin_csrf_token"),
     )
+
+
+@auth_bp.route("/admin-add-club", methods=["POST"])
+@admin_required
+def admin_add_club():
+    """Allow Admin to add a new club or technical society."""
+    if request.form.get("csrf_token") != session.get("admin_csrf_token"):
+        return "Invalid security token", 403
+
+    ok, msg = clubs_service.create_club(
+        name=request.form.get("name", ""),
+        category=request.form.get("category", "Technical Society"),
+        description=request.form.get("description", ""),
+        president_name=request.form.get("president_name", "TBD"),
+        contact_email=request.form.get("contact_email", ""),
+        meeting_venue=request.form.get("meeting_venue", ""),
+    )
+    flash(msg, "success" if ok else "error")
+    return redirect(url_for("auth.admin_users"))
+
+
+@auth_bp.route("/admin-delete-club", methods=["POST"])
+@admin_required
+def admin_delete_club():
+    """Allow Admin to permanently remove any club."""
+    if request.form.get("csrf_token") != session.get("admin_csrf_token"):
+        return "Invalid security token", 403
+
+    try:
+        club_id = int(request.form.get("club_id", ""))
+    except ValueError:
+        flash("Invalid club selected.", "error")
+        return redirect(url_for("auth.admin_users"))
+
+    ok, msg = clubs_service.delete_club(club_id)
+    flash(msg, "success" if ok else "error")
+    return redirect(url_for("auth.admin_users"))
+
+
+@auth_bp.route("/admin-delete-event", methods=["POST"])
+@admin_required
+def admin_delete_event():
+    """Allow Admin to permanently remove any uploaded event."""
+    if request.form.get("csrf_token") != session.get("admin_csrf_token"):
+        return "Invalid security token", 403
+
+    try:
+        event_id = int(request.form.get("event_id", ""))
+    except ValueError:
+        flash("Invalid event selected.", "error")
+        return redirect(url_for("auth.admin_users"))
+
+    events_service.delete_event(event_id)
+    flash("Event removed successfully.", "success")
+    return redirect(url_for("auth.admin_users"))
 
 
 @auth_bp.route("/admin-assign-president", methods=["POST"])

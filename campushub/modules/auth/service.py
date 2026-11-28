@@ -3,12 +3,21 @@
 from campushub.core.db import get_db
 
 BRANCH_OPTIONS = [
-    ("IT", "Information Technology"),
-    ("CSE", "Computer Science Engineering"),
-    ("ECE", "Electronics and Communication Engineering"),
-    ("EE", "Electrical Engineering"),
-    ("ME", "Mechanical Engineering"),
+    ("ARCH", "Architecture and Planning"),
+    ("AIDS", "Artificial Intelligence and Data Science"),
+    ("AIML", "Artificial Intelligence and Machine Learning"),
     ("CE", "Civil Engineering"),
+    ("CSE", "Computer Science and Engineering"),
+    ("EE", "Electrical Engineering"),
+    ("ECE", "Electronics and Communication Engineering"),
+    ("IIOT", "Industrial Internet of Things"),
+    ("IT", "Information Technology"),
+    ("MNC", "Mathematics and Computing"),
+    ("ME", "Mechanical Engineering"),
+    ("VLSI", "Microelectronics and VLSI"),
+    ("PIE", "Production and Industrial Engineering"),
+    ("RA", "Robotics and Automation"),
+    ("SET", "Sustainable Energy and Technology"),
     ("Other", "Other"),
 ]
 
@@ -55,8 +64,9 @@ def get_student_by_id(student_id):
     student = dict(row)
     branch_code = student.get("branch", "")
     branch_label = BRANCH_MAP.get(branch_code, branch_code)
+    degree_prefix = "B.Arch" if branch_code == "ARCH" else "B.Tech"
     student["branch_display"] = (
-        f"B.Tech – {branch_label}" if branch_label and branch_label != "Other" else branch_label
+        f"{degree_prefix} – {branch_label}" if branch_label and branch_label != "Other" else branch_label
     )
     student["interest_list"] = [
         tag.strip() for tag in (student.get("interests") or "").split(",") if tag.strip()

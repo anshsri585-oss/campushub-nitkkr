@@ -887,3 +887,60 @@ def delete_meeting(club_id, meeting_id):
             (meeting_id, club_id),
         )
         conn.commit()
+
+
+def create_club(
+    name,
+    category="Technical Society",
+    description="",
+    president_name="TBD",
+    contact_email="",
+    meeting_venue="",
+):
+    """Create a new club/society (Admin action) with a unique URL slug."""
+    clean_name = (name or "").strip()
+    if not clean_name:
+        return False, "Club name is required."
+
+    base_slug = re.sub(r"[^a-z0-9]+", "-", clean_name.lower()).strip("-") or "club"
+    clean_category = (category or "Technical Society").strip()
+    if clean_category not in ("Cultural Club", "Technical Society"):
+        clean_category = "Technical Society"
+
+    with get_db() as conn:
+        slug = base_slug
+        suffix = 2
+        while conn.execute("SELECT 1 FROM clubs WHERE slug = ?", (slug,)).fetchone():
+            slug = f"{base_slug}-{suffix}"
+            suffix += 1
+
+        conn.execute(
+            """
+            INSERT INTO clubs
+                (slug, name, category, description, president_name, president_email, contact_email, meeting_venue)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                slug,
+                clean_name,
+                clean_category,
+                (description or f"Official {clean_name} at NIT Kurukshetra.").strip(),
+                (president_name or "TBD").strip(),
+                (contact_email or "").strip(),
+                (contact_email or "").strip(),
+                (meeting_venue or "NIT Kurukshetra").strip(),
+            ),
+        )
+        conn.commit()
+    return True, f"Club '{clean_name}' added successfully!"
+
+
+def delete_club(club_id):
+    """Permanently remove a club and its memberships/announcements/meets (Admin action)."""
+    with get_db() as conn:
+        club = conn.execute("SELECT name FROM clubs WHERE id = ?", (club_id,)).fetchone()
+        if not club:
+            return False, "Club not found."
+        conn.execute("DELETE FROM clubs WHERE id = ?", (club_id,))
+        conn.commit()
+    return True, f"Club '{club['name']}' removed successfully."

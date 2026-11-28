@@ -8,18 +8,69 @@
     <div>
         <div class="eyebrow">Administration</div>
         <h1 class="page-title">CampusHub Admin Panel</h1>
-        <p class="page-subtitle">Assign Club Presidents and manage verified student accounts.</p>
+        <p class="page-subtitle">Manage clubs, assign Club Presidents, moderate events, and manage verified student accounts.</p>
     </div>
-    <div style="display: flex; align-items: center; gap: 12px;">
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
         <span class="result-count">Students: {{ students|length }}</span>
+        <span class="result-count">Clubs: {{ clubs_list|length }}</span>
+        <span class="result-count">Events: {{ all_events|length }}</span>
         <a href="{{ url_for('auth.admin_logout') }}" class="btn btn-primary">Admin Logout ↗</a>
     </div>
 </div>
 
-<!-- Assign Club President Section -->
+<!-- Add New Club Section -->
 <section style="margin-bottom: 34px;">
     <div class="clubs-section-bar">
-        <h2 class="clubs-section-heading">Club President Assignment</h2>
+        <h2 class="clubs-section-heading">Add New Club / Society</h2>
+    </div>
+
+    <div class="dash-panel">
+        <form method="POST" action="{{ url_for('auth.admin_add_club') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="new_club_name">Club / Society Name *</label>
+                    <input class="form-control" type="text" id="new_club_name" name="name"
+                           placeholder="e.g., Robotics Club" required>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="new_club_category">Category *</label>
+                    <select class="form-control" id="new_club_category" name="category" required>
+                        <option value="Technical Society">Technical Society</option>
+                        <option value="Cultural Club">Cultural Club</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="new_club_email">Contact Email</label>
+                    <input class="form-control" type="email" id="new_club_email" name="contact_email"
+                           placeholder="e.g., robotics@nitkkr.ac.in">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="new_club_venue">Meeting Venue</label>
+                    <input class="form-control" type="text" id="new_club_venue" name="meeting_venue"
+                           placeholder="e.g., Seminar Hall / Lab 2">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label for="new_club_desc">Short Description</label>
+                <textarea class="form-control" id="new_club_desc" name="description" rows="2"
+                          placeholder="Brief overview of what this club or society does..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">+ Add Club</button>
+        </form>
+    </div>
+</section>
+
+<!-- Assign Club President & Manage Clubs Section -->
+<section style="margin-bottom: 34px;">
+    <div class="clubs-section-bar">
+        <h2 class="clubs-section-heading">Manage Clubs &amp; President Assignment</h2>
         <span class="notif-count-pill">{{ clubs_list|length }} Clubs</span>
     </div>
 
@@ -78,22 +129,83 @@
                             {% endif %}
                         </td>
                         <td>
-                            {% if club.assigned_student_id %}
-                                <form method="POST" action="{{ url_for('auth.admin_revoke_president') }}">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                {% if club.assigned_student_id %}
+                                    <form method="POST" action="{{ url_for('auth.admin_revoke_president') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="club_id" value="{{ club.id }}">
+                                        <input type="hidden" name="student_id" value="{{ club.assigned_student_id }}">
+                                        <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;">Revoke President</button>
+                                    </form>
+                                {% endif %}
+                                <form method="POST"
+                                      action="{{ url_for('auth.admin_delete_club') }}"
+                                      onsubmit="return confirm('Remove club {{ club.name|e }} permanently? All its memberships and announcements will also be deleted.');">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <input type="hidden" name="club_id" value="{{ club.id }}">
-                                    <input type="hidden" name="student_id" value="{{ club.assigned_student_id }}">
-                                    <button type="submit" class="btn btn-danger-soft" style="padding: 6px 12px; font-size: 12.5px;">Revoke</button>
+                                    <button type="submit" class="btn btn-danger-soft" style="padding: 6px 12px; font-size: 12.5px;">Remove Club</button>
                                 </form>
-                            {% else %}
-                                <span style="font-size: 12.5px; color: var(--muted);">—</span>
-                            {% endif %}
+                            </div>
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+</section>
+
+<!-- Manage Events Section -->
+<section style="margin-bottom: 34px;">
+    <div class="clubs-section-bar">
+        <h2 class="clubs-section-heading">Manage Uploaded Events</h2>
+        <span class="notif-count-pill">{{ all_events|length }} Events</span>
+    </div>
+
+    {% if all_events %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Event Title</th>
+                        <th>Category</th>
+                        <th>Organizer</th>
+                        <th>Date &amp; Venue</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ev in all_events %}
+                        <tr>
+                            <td><strong>{{ ev.title }}</strong></td>
+                            <td>
+                                <span class="club-pill {% if ev.category == 'technical' %}club-pill-tech{% else %}club-pill-cultural{% endif %}">
+                                    {{ ev.category|title }}
+                                </span>
+                            </td>
+                            <td>{{ ev.organizer }}</td>
+                            <td>
+                                {{ ev.event_date }}{% if ev.event_time %} · {{ ev.event_time }}{% endif %}
+                                {% if ev.venue %}<br><small style="color: var(--muted);">{{ ev.venue }}</small>{% endif %}
+                            </td>
+                            <td>
+                                <form method="POST"
+                                      action="{{ url_for('auth.admin_delete_event') }}"
+                                      onsubmit="return confirm('Delete event {{ ev.title|e }}? This action cannot be undone.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="event_id" value="{{ ev.id }}">
+                                    <button type="submit" class="btn btn-danger-soft" style="padding: 6px 12px; font-size: 12.5px;">
+                                        Remove Event
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {{ empty_state("No Uploaded Events", "Events created by Club Presidents, Secretaries, or Admins will appear here.") }}
+    {% endif %}
 </section>
 
 <!-- Registered Students Directory -->
