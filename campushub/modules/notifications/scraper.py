@@ -6,7 +6,7 @@ import requests
 
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urldefrag
-from datetime import datetime
+from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
@@ -66,8 +66,9 @@ KNOWN_CURRENT_ENDSEM_PDFS = [
 MAX_WORKERS = 4
 POST_WORKERS = 4
 TIMEOUT = (5, 15)
-MAX_PAGES_PER_SECTION = 40
+MAX_PAGES_PER_SECTION = 10
 MAX_ARCHIVE_PAGES = 30
+MAX_NOTICE_AGE_DAYS = 365
 ACADEMIC_ARCHIVE_URL = "https://nitkkr.ac.in/notifications-archieved/"
 DOCUMENT_EXTENSIONS = (".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".zip")
 
@@ -318,6 +319,196 @@ def classify_notice(title, section):
     return "Academic"
 
 
+def resolve_notice_section(title, document_url="", source_section="Others"):
+    """Route a notice into its most relevant category based on title & filename keywords.
+
+    Relevant notices are placed into one of the 5 core categories:
+    Exam Datesheets, Results, Academic Timetable, Exam Notifications, Academic Notifications.
+    Everything else is routed into Others.
+    """
+    filename = (document_url or "").rsplit("/", 1)[-1]
+    text = clean_text(f"{title or ''} {filename}").lower()
+
+    # 1. Explicit Others-only topics (attendance, academic calendar, ordinances, hostel/general)
+    if any(
+        kw in text
+        for kw in (
+            "attendance",
+            "academic calendar",
+            "academic calender",
+            "holiday list",
+            "list of holidays",
+            "ordinance",
+            "hostel",
+            "mess ",
+            "recruitment",
+            "walk-in",
+            "walk in",
+            "tender",
+            "quotation",
+            "sports",
+        )
+    ):
+        return "Others"
+
+    # 2. Exam Datesheets (check before general Exam Notifications)
+    if any(
+        kw in text
+        for kw in (
+            "date sheet",
+            "datesheet",
+            "date-sheet",
+            "exam schedule",
+            "examination schedule",
+            "schedule of end sem",
+            "schedule of mid sem",
+            "reappear schedule",
+            "schedule of examination",
+        )
+    ):
+        return "Exam Datesheets"
+
+    # 3. Results
+    if any(
+        kw in text
+        for kw in (
+            "result",
+            "re-evaluation",
+            "reevaluation",
+            "re evaluation",
+            "merit list",
+            "dmc",
+            "grade card",
+            "sgpa",
+            "cgpa",
+            "topper",
+            "medal",
+            "provisional list",
+            "pass list",
+        )
+    ):
+        return "Results"
+
+    # 4. Academic Timetable
+    if any(
+        kw in text
+        for kw in (
+            "time table",
+            "timetable",
+            "time-table",
+            "class schedule",
+            "room allotment",
+            "slot allotment",
+        )
+    ):
+        return "Academic Timetable"
+
+    # 5. Exam Notifications
+    if any(
+        kw in text
+        for kw in (
+            "exam",
+            "examination",
+            "reappear",
+            "re-appear",
+            "mid sem",
+            "mid-sem",
+            "end sem",
+            "end-sem",
+            "seating plan",
+            "admit card",
+            "hall ticket",
+            "ufm",
+            "scrutiny",
+            "cut list",
+            "cut-list",
+            "supplementary",
+            "internal assessment",
+            "sessional",
+            "viva",
+        )
+    ):
+        return "Exam Notifications"
+
+    # Preserve specialized single-purpose NITK pages when no stronger category matched
+    if source_section in ("Results", "Exam Datesheets", "Academic Timetable"):
+        return source_section
+
+    # 6. Academic Notifications
+    if any(
+        kw in text
+        for kw in (
+            "academic",
+            "registration",
+            "course",
+            "semester",
+            "branch change",
+            "scholarship",
+            "fee",
+            "detained",
+            "convocation",
+            "syllabus",
+            "curriculum",
+            "orientation",
+            "roll list",
+            "admission",
+            "phd",
+            "ph.d",
+            "m.tech",
+            "b.tech",
+            "mba",
+            "mca",
+            "b.arch",
+            "minor degree",
+            "honours",
+            "internship",
+            "thesis",
+            "dissertation",
+            "credit",
+        )
+    ):
+        return "Academic Notifications"
+
+    return "Others"
+
+
+def _extract_notice_datetime(notice):
+    """Best-effort datetime extraction from notice date text or WordPress upload URL."""
+    date_text = (notice.get("date") or "").strip()
+    if date_text:
+        for fmt in ("%d-%m-%Y", "%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d %B %Y", "%d %b %Y"):
+            try:
+                return datetime.strptime(date_text, fmt)
+            except ValueError:
+                continue
+
+    # Infer year/month from WordPress upload path like /wp-content/uploads/2026/09/...
+    pdf_url = notice.get("pdf") or ""
+    wp_match = re.search(r"/wp-content/uploads/(20\d{2})/(0[1-9]|1[0-2])/", pdf_url)
+    if wp_match:
+        return datetime(int(wp_match.group(1)), int(wp_match.group(2)), 1)
+
+    return None
+
+
+def is_within_past_year(notice, reference_now=None):
+    """Return True if the notice falls within the past 1 year (365 days)."""
+    now = reference_now or datetime.now()
+    cutoff = now - timedelta(days=MAX_NOTICE_AGE_DAYS)
+    dt = _extract_notice_datetime(notice)
+    if dt is not None:
+        return dt >= cutoff
+
+    # If no exact date or WP upload path is present, check explicit 4-digit years in the title
+    title = notice.get("title") or ""
+    years = [int(y) for y in re.findall(r"\b(20\d{2})\b", title)]
+    if years:
+        return max(years) >= cutoff.year
+
+    # Undated current-page notice with no old year marker -> keep
+    return True
+
+
 def _academic_list_items(content):
     """Return individual notice rows, excluding nested attachment rows."""
     items = content.find_all("li")
@@ -407,8 +598,8 @@ def scrape_academic_page(url, include_archive=False):
 
 
 def scrape_academic_notices():
-    """Use only the Academic Notifications page and its own archived-notifications page."""
-    sources = [SECTIONS["Academic Notifications"], ACADEMIC_ARCHIVE_URL]
+    """Scrape the active Academic Notifications page (skipping old multi-year archive)."""
+    sources = [SECTIONS["Academic Notifications"]]
     collected = []
     seen = set()
     for source_url in sources:
@@ -747,20 +938,43 @@ def get_all_notices(previous_notices=None):
         print(f"[ACADEMIC ERROR] {error}")
         results_by_section["Academic Notifications"] = previous_by_section.get("Academic Notifications", [])
 
-    # Keep category order consistent and remove duplicates by destination URL.
+    # Filter to past 1 year only, re-route notices into relevant categories,
+    # and deduplicate by destination URL.
+    now = datetime.now()
     all_notices = []
     global_seen = set()
+    skipped_old = 0
+
     for section_name in ALL_SECTION_ORDER:
         for notice in results_by_section.get(section_name, []):
             key = notice.get("pdf") or (notice.get("title"), notice.get("date"))
             if key in global_seen:
                 continue
             global_seen.add(key)
-            all_notices.append(notice)
+
+            if not is_within_past_year(notice, reference_now=now):
+                skipped_old += 1
+                continue
+
+            resolved_section = resolve_notice_section(
+                notice.get("title", ""),
+                notice.get("pdf", ""),
+                source_section=section_name,
+            )
+            cleaned_notice = dict(notice)
+            cleaned_notice["section"] = resolved_section
+            cleaned_notice["category"] = classify_notice(
+                cleaned_notice.get("title", ""),
+                resolved_section,
+            )
+            all_notices.append(cleaned_notice)
 
     elapsed = time.perf_counter() - start
 
-    print(f"\nTotal notices available: {len(all_notices)}")
+    print(
+        f"\nTotal notices available (past 1 year): {len(all_notices)} "
+        f"(filtered out {skipped_old} older than {MAX_NOTICE_AGE_DAYS} days)"
+    )
     print(f"Total scraping time: {elapsed:.2f}s")
 
     if failed_sections:
