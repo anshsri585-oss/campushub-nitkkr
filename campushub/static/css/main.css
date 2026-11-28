@@ -1608,7 +1608,7 @@ body.menu-open .menu-button {
             rgba(46, 15, 20, 0.25) 85%,
             rgba(32, 12, 16, 0.14) 100%
         ),
-        url("../images/nitkkr-aerial.jpg");
+        url("../images/nitkkr-aerial.jpg?v=2");
     background-position: center 45%;
     background-size: cover;
     box-shadow: 0 12px 32px rgba(32, 14, 18, 0.16);
@@ -4948,5 +4948,45 @@ html {
 @media (max-width: 440px) {
     .landing-features-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ============================================================
+   AUTH PAGE FULL-BLEED CAMPUS BACKGROUNDS (Login & Register)
+   ============================================================ */
+
+.auth-page.auth-login-bg .auth-main,
+.auth-page.auth-register-bg .auth-main {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    min-height: calc(100vh - 64px);
+}
+
+.auth-page.auth-login-bg .auth-main {
+    background-image:
+        linear-gradient(135deg, rgba(24, 12, 16, 0.48), rgba(62, 14, 22, 0.42)),
+        url("../images/login-bg.jpg");
+}
+
+.auth-page.auth-register-bg .auth-main {
+    background-image:
+        linear-gradient(135deg, rgba(20, 10, 14, 0.52), rgba(56, 12, 20, 0.44)),
+        url("../images/register-bg.jpg");
+}
+
+.auth-page.auth-login-bg .auth-card,
+.auth-page.auth-register-bg .auth-card {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 24px 60px rgba(15, 8, 12, 0.34);
+}
+
+@media (max-width: 768px) {
+    .auth-page.auth-login-bg .auth-main,
+    .auth-page.auth-register-bg .auth-main {
+        background-attachment: scroll;
     }
 }

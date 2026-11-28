@@ -194,14 +194,7 @@ def get_public_events(limit=None, category=None, query=""):
                 """
             ).fetchall()
 
-    if rows:
-        events = [_normalize_event_row(row) for row in rows]
-    else:
-        events = [
-            dict(ev)
-            for ev in PLACEHOLDER_EVENTS
-            if not category or category not in EVENT_CATEGORIES or ev["category"] == category
-        ]
+    events = [_normalize_event_row(row) for row in rows]
 
     if query:
         q = query.strip().lower()

@@ -637,9 +637,6 @@ def get_club_dashboard_data(club):
         ev["tag"] = "Club Event"
         upcoming_events.append(ev)
 
-    if not upcoming_events:
-        upcoming_events = _starter_club_events(club)
-
     meeting_list = [dict(r) for r in meetings]
     next_meeting = None
     if meeting_list:
