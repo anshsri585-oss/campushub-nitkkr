@@ -1,5 +1,7 @@
 """Flask routes for the Clubs directory, public club profiles, RBAC dashboards, and Manage Club."""
 
+import json
+
 from flask import (
     Blueprint,
     Response,
@@ -342,10 +344,45 @@ def manage(slug):
 
 @clubs_bp.route("/<slug>/update-info", methods=["POST"])
 def update_club_info(slug):
-    """Allow Club President or Admin to edit all club page text sections (visible to everyone)."""
+    """Allow Club President or Admin to edit all club page text & office bearers (visible to everyone)."""
     club, perms = _get_club_and_perms(slug)
     if not (perms["is_president"] or perms["can_manage_members"]):
         abort(403)
+
+    # Parse Club Office Bearers (President & Secretary) if submitted
+    office_bearers_json = None
+    if "president_name" in request.form or "secretary_name" in request.form:
+        bearers = []
+        p_name = request.form.get("president_name", "").strip()
+        p_phone = request.form.get("president_phone", "").strip()
+        p_email = request.form.get("president_email", "").strip()
+        if p_name:
+            bearers.append({"role": "President", "name": p_name, "phone": p_phone, "email": p_email})
+
+        s_name = request.form.get("secretary_name", "").strip()
+        s_phone = request.form.get("secretary_phone", "").strip()
+        s_email = request.form.get("secretary_email", "").strip()
+        if s_name:
+            bearers.append({"role": "Secretary", "name": s_name, "phone": s_phone, "email": s_email})
+
+        if bearers:
+            office_bearers_json = json.dumps(bearers)
+
+    # Parse Joint Secretaries (lines of "Name | Phone | Email")
+    joint_secretaries_json = None
+    if "joint_secretaries_text" in request.form:
+        joints = []
+        for raw_line in request.form.get("joint_secretaries_text", "").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            parts = [p.strip() for p in line.split("|")]
+            name = parts[0] if len(parts) > 0 else ""
+            phone = parts[1] if len(parts) > 1 else ""
+            email = parts[2] if len(parts) > 2 else ""
+            if name:
+                joints.append({"name": name, "phone": phone, "email": email})
+        joint_secretaries_json = json.dumps(joints)
 
     ok, msg = service.update_club_info(
         club["id"],
@@ -355,6 +392,8 @@ def update_club_info(slug):
         key_activities=request.form.get("key_activities"),
         contact_email=request.form.get("contact_email"),
         meeting_venue=request.form.get("meeting_venue"),
+        office_bearers_json=office_bearers_json,
+        joint_secretaries_json=joint_secretaries_json,
     )
     flash(msg, "success" if ok else "error")
     next_section = request.form.get("section", "overview").strip().lower()

@@ -5511,3 +5511,17 @@ body {
         justify-content: center;
     }
 }
+
+/* Display full event posters without cropping (letterboxed cleanly with themed background) */
+.event-card-media {
+    background-color: #1c1619;
+}
+
+.event-card-media img,
+.event-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain !important;
+    object-position: center;
+    display: block;
+}

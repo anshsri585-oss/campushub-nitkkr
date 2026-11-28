@@ -121,7 +121,7 @@
                      data-search="{{ (event.title ~ ' ' ~ event.description ~ ' ' ~ event.organizer ~ ' ' ~ (event.venue or '')) | lower }}">
                 <div class="event-card-media event-placeholder-{{ event.thumb_theme or selected_category }}">
                     {% if event.image_url %}
-                        {% if event.image_url.startswith('http://') or event.image_url.startswith('https://') %}
+                        {% if event.image_url.startswith(('http://', 'https://', 'data:')) %}
                             <img src="{{ event.image_url }}" alt="{{ event.title }}" loading="lazy"
                                  onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
                         {% else %}

@@ -1,6 +1,7 @@
 """Service layer for CampusHub Clubs module and RBAC membership management."""
 
 from datetime import datetime, timedelta
+import json
 import re
 from urllib.parse import urlencode
 
@@ -279,7 +280,8 @@ def get_club_by_slug(slug):
             """
             SELECT id, slug, name, category, description, president_name,
                    president_email, contact_email, meeting_venue, logo_url,
-                   about_text, focus_tags, key_activities
+                   about_text, focus_tags, key_activities,
+                   office_bearers_json, joint_secretaries_json
             FROM clubs
             WHERE slug = ?
             """,
@@ -494,6 +496,39 @@ def get_club_about_profile(club):
     if custom_activities:
         activities = custom_activities
 
+    # Override Office Bearers & Joint Secretaries if edited by President
+    raw_bearers = (club.get("office_bearers_json") or "").strip()
+    if raw_bearers:
+        try:
+            parsed_bearers = json.loads(raw_bearers)
+            if isinstance(parsed_bearers, list) and parsed_bearers:
+                office_bearers = parsed_bearers
+        except (ValueError, TypeError):
+            pass
+
+    raw_joints = (club.get("joint_secretaries_json") or "").strip()
+    if raw_joints:
+        try:
+            parsed_joints = json.loads(raw_joints)
+            if isinstance(parsed_joints, list):
+                joint_secretaries = parsed_joints
+        except (ValueError, TypeError):
+            pass
+
+    pres_bearer = next(
+        (b for b in office_bearers if (b.get("role") or "").lower() == "president"),
+        office_bearers[0] if office_bearers else {"role": "President", "name": "", "phone": "", "email": ""},
+    )
+    sec_bearer = next(
+        (b for b in office_bearers if (b.get("role") or "").lower() == "secretary"),
+        office_bearers[1] if len(office_bearers) > 1 else {"role": "Secretary", "name": "", "phone": "", "email": ""},
+    )
+    joint_lines = "\n".join(
+        f"{j.get('name', '')} | {j.get('phone', '')} | {j.get('email', '')}".strip()
+        for j in joint_secretaries
+        if j.get("name")
+    )
+
     return {
         "about_text": about_text,
         "focus_tags": focus_tags,
@@ -502,6 +537,9 @@ def get_club_about_profile(club):
         "activities_text": "\n".join(activities),
         "office_bearers": office_bearers,
         "joint_secretaries": joint_secretaries,
+        "president_bearer": pres_bearer,
+        "secretary_bearer": sec_bearer,
+        "joint_secretaries_text": joint_lines,
     }
 
 
@@ -940,6 +978,8 @@ def update_club_info(
     key_activities=None,
     contact_email=None,
     meeting_venue=None,
+    office_bearers_json=None,
+    joint_secretaries_json=None,
 ):
     """Allow Club President or Admin to update all editable club page text (visible to everyone)."""
     clean_desc = (description or "").strip()
@@ -955,7 +995,9 @@ def update_club_info(
                 focus_tags = COALESCE(?, focus_tags),
                 key_activities = COALESCE(?, key_activities),
                 contact_email = COALESCE(?, contact_email),
-                meeting_venue = COALESCE(?, meeting_venue)
+                meeting_venue = COALESCE(?, meeting_venue),
+                office_bearers_json = COALESCE(?, office_bearers_json),
+                joint_secretaries_json = COALESCE(?, joint_secretaries_json)
             WHERE id = ?
             """,
             (
@@ -965,6 +1007,8 @@ def update_club_info(
                 key_activities.strip() if key_activities is not None else None,
                 contact_email.strip() if contact_email is not None else None,
                 meeting_venue.strip() if meeting_venue is not None else None,
+                office_bearers_json if office_bearers_json is not None else None,
+                joint_secretaries_json if joint_secretaries_json is not None else None,
                 club_id,
             ),
         )

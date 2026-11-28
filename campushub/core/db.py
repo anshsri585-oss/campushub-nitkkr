@@ -202,6 +202,8 @@ def _init_postgres(database_url):
                     about_text TEXT DEFAULT '',
                     focus_tags TEXT DEFAULT '',
                     key_activities TEXT DEFAULT '',
+                    office_bearers_json TEXT DEFAULT '',
+                    joint_secretaries_json TEXT DEFAULT '',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -295,6 +297,8 @@ def _init_postgres(database_url):
                 "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS about_text TEXT DEFAULT ''",
                 "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS focus_tags TEXT DEFAULT ''",
                 "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS key_activities TEXT DEFAULT ''",
+                "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS office_bearers_json TEXT DEFAULT ''",
+                "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS joint_secretaries_json TEXT DEFAULT ''",
             ):
                 cur.execute(stmt)
         conn.commit()
@@ -362,6 +366,8 @@ def init_db(db_path, database_url=""):
             about_text TEXT DEFAULT '',
             focus_tags TEXT DEFAULT '',
             key_activities TEXT DEFAULT '',
+            office_bearers_json TEXT DEFAULT '',
+            joint_secretaries_json TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -478,7 +484,7 @@ def init_db(db_path, database_url=""):
     existing_club_cols = {
         row[1] for row in conn.execute("PRAGMA table_info(clubs)").fetchall()
     }
-    for col_name in ("logo_url", "about_text", "focus_tags", "key_activities"):
+    for col_name in ("logo_url", "about_text", "focus_tags", "key_activities", "office_bearers_json", "joint_secretaries_json"):
         if col_name not in existing_club_cols:
             conn.execute(f"ALTER TABLE clubs ADD COLUMN {col_name} TEXT DEFAULT ''")
 

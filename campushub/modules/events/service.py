@@ -1,5 +1,6 @@
 """Service layer for CampusHub Events module."""
 
+import base64
 from datetime import datetime
 import math
 from pathlib import Path
@@ -242,13 +243,21 @@ def save_event_image(file_storage):
     if ext not in allowed:
         raise ValueError("Unsupported image format. Please upload PNG, JPG, WEBP, or GIF.")
 
-    upload_dir = Path(current_app.config["EVENT_UPLOAD_FOLDER"])
-    upload_dir.mkdir(parents=True, exist_ok=True)
+    mime_map = {
+        "png": "image/png",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "webp": "image/webp",
+        "gif": "image/gif",
+    }
+    raw_bytes = file_storage.read()
+    if not raw_bytes:
+        raise ValueError("Uploaded image file is empty.")
+    if len(raw_bytes) > 5 * 1024 * 1024:
+        raise ValueError("Image size must be 5 MB or less.")
 
-    unique_name = f"{uuid.uuid4().hex[:12]}_{filename}"
-    destination = upload_dir / unique_name
-    file_storage.save(str(destination))
-    return f"uploads/events/{unique_name}"
+    encoded = base64.b64encode(raw_bytes).decode("ascii")
+    return f"data:{mime_map.get(ext, 'image/jpeg')};base64,{encoded}"
 
 
 def create_event(

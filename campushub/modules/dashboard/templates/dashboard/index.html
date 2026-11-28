@@ -89,7 +89,7 @@
                    class="event-row">
                     <div class="event-thumb event-thumb-{{ event.thumb_theme or 'tech' }}">
                         {% if event.image_url %}
-                            {% if event.image_url.startswith('http://') or event.image_url.startswith('https://') %}
+                            {% if event.image_url.startswith(('http://', 'https://', 'data:')) %}
                                 <img src="{{ event.image_url }}" alt="{{ event.title }}"
                                      onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';">
                             {% else %}

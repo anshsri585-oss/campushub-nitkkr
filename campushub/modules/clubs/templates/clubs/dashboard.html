@@ -142,6 +142,51 @@
                 </div>
             </div>
 
+            <hr class="profile-divider" style="margin: 14px 0;">
+            <h3 style="font-size: 14.5px; font-weight: 800; color: var(--brand); margin: 0 0 10px;">Club Office Bearers</h3>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="edit_pres_name">President Name</label>
+                    <input class="form-control" type="text" id="edit_pres_name" name="president_name"
+                           value="{{ about.president_bearer.name }}">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="edit_pres_phone">President Phone</label>
+                    <input class="form-control" type="text" id="edit_pres_phone" name="president_phone"
+                           value="{{ about.president_bearer.phone }}" placeholder="+91 98765 43210">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="edit_pres_email">President Email</label>
+                    <input class="form-control" type="email" id="edit_pres_email" name="president_email"
+                           value="{{ about.president_bearer.email }}">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="edit_sec_name">Secretary Name</label>
+                    <input class="form-control" type="text" id="edit_sec_name" name="secretary_name"
+                           value="{{ about.secretary_bearer.name }}">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="edit_sec_phone">Secretary Phone</label>
+                    <input class="form-control" type="text" id="edit_sec_phone" name="secretary_phone"
+                           value="{{ about.secretary_bearer.phone }}" placeholder="+91 98765 12345">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="edit_sec_email">Secretary Email</label>
+                    <input class="form-control" type="email" id="edit_sec_email" name="secretary_email"
+                           value="{{ about.secretary_bearer.email }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="edit_joints">Joint Secretaries (one per line: Name | Phone | Email)</label>
+                <textarea class="form-control" id="edit_joints" name="joint_secretaries_text" rows="3"
+                          placeholder="Kunal Verma | +91 98123 45678 | kunal@nitkkr.ac.in">{{ about.joint_secretaries_text }}</textarea>
+            </div>
+
             <div class="club-edit-modal-foot">
                 <button type="button" id="cancelEditClubModal" class="btn btn-secondary">Cancel</button>
                 <button type="submit" class="btn btn-primary">Save Changes</button>
