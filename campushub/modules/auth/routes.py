@@ -408,26 +408,26 @@ def admin_users():
     students = service.get_all_students()
     clubs_list = service.get_clubs_with_presidents()
     all_events = events_service.get_all_db_events()
+
+    editing_club = None
+    edit_club_raw = request.args.get("edit_club", "").strip()
+    if edit_club_raw.isdigit():
+        editing_club = clubs_service.get_club_by_id(int(edit_club_raw))
+
     return render_template(
         "auth/admin_users.html",
         students=students,
         clubs_list=clubs_list,
         all_events=all_events,
+        editing_club=editing_club,
         csrf_token=session.get("admin_csrf_token"),
     )
 
 
-@auth_bp.route("/admin-add-club", methods=["POST"])
-@admin_required
-def admin_add_club():
-    """Allow Admin to add a new club or technical society with a required logo."""
-    if request.form.get("csrf_token") != session.get("admin_csrf_token"):
-        return "Invalid security token", 403
-
-    logo_file = request.files.get("club_logo")
+def _encode_club_logo_upload(logo_file):
+    """Validate and base64-encode an uploaded club logo image. Returns (data_uri, error_msg)."""
     if not logo_file or not (logo_file.filename or "").strip():
-        flash("Club logo image is required.", "error")
-        return redirect(url_for("auth.admin_users"))
+        return None, "Club logo image is required."
 
     ext = logo_file.filename.rsplit(".", 1)[-1].lower() if "." in logo_file.filename else ""
     mime_map = {
@@ -438,21 +438,66 @@ def admin_add_club():
         "gif": "image/gif",
     }
     if ext not in mime_map:
-        flash("Please upload a valid logo image (PNG, JPG, WebP, or GIF).", "error")
-        return redirect(url_for("auth.admin_users"))
+        return None, "Please upload a valid logo image (PNG, JPG, WebP, or GIF)."
 
     raw_bytes = logo_file.read()
     if not raw_bytes or len(raw_bytes) > 2 * 1024 * 1024:
-        flash("Logo image must be non-empty and under 2 MB.", "error")
-        return redirect(url_for("auth.admin_users"))
+        return None, "Logo image must be non-empty and under 2 MB."
 
-    encoded_logo = f"data:{mime_map[ext]};base64,{base64.b64encode(raw_bytes).decode('ascii')}"
+    return f"data:{mime_map[ext]};base64,{base64.b64encode(raw_bytes).decode('ascii')}", None
+
+
+@auth_bp.route("/admin-add-club", methods=["POST"])
+@admin_required
+def admin_add_club():
+    """Allow Admin to add a new club or technical society with a required logo."""
+    if request.form.get("csrf_token") != session.get("admin_csrf_token"):
+        return "Invalid security token", 403
+
+    encoded_logo, err = _encode_club_logo_upload(request.files.get("club_logo"))
+    if err:
+        flash(err, "error")
+        return redirect(url_for("auth.admin_users"))
 
     ok, msg = clubs_service.create_club(
         name=request.form.get("name", ""),
         category=request.form.get("category", "Technical Society"),
         description=request.form.get("description", ""),
         president_name=request.form.get("president_name", "TBD"),
+        contact_email=request.form.get("contact_email", ""),
+        meeting_venue=request.form.get("meeting_venue", ""),
+        logo_url=encoded_logo,
+    )
+    flash(msg, "success" if ok else "error")
+    return redirect(url_for("auth.admin_users"))
+
+
+@auth_bp.route("/admin-edit-club", methods=["POST"])
+@admin_required
+def admin_edit_club():
+    """Allow Admin to edit an existing club's details and optionally replace its logo."""
+    if request.form.get("csrf_token") != session.get("admin_csrf_token"):
+        return "Invalid security token", 403
+
+    try:
+        club_id = int(request.form.get("club_id", ""))
+    except ValueError:
+        flash("Invalid club selected.", "error")
+        return redirect(url_for("auth.admin_users"))
+
+    logo_file = request.files.get("club_logo")
+    encoded_logo = None
+    if logo_file and (logo_file.filename or "").strip():
+        encoded_logo, err = _encode_club_logo_upload(logo_file)
+        if err:
+            flash(err, "error")
+            return redirect(url_for("auth.admin_users", edit_club=club_id))
+
+    ok, msg = clubs_service.update_club(
+        club_id=club_id,
+        name=request.form.get("name", ""),
+        category=request.form.get("category", "Technical Society"),
+        description=request.form.get("description", ""),
         contact_email=request.form.get("contact_email", ""),
         meeting_venue=request.form.get("meeting_venue", ""),
         logo_url=encoded_logo,

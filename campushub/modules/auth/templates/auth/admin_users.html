@@ -18,46 +18,71 @@
     </div>
 </div>
 
-<!-- Add New Club Section -->
-<section style="margin-bottom: 34px;">
+<!-- Add / Edit Club Section -->
+<section id="clubFormCard" style="margin-bottom: 34px;">
     <div class="clubs-section-bar">
-        <h2 class="clubs-section-heading">Add New Club / Society</h2>
+        <h2 class="clubs-section-heading">
+            {% if editing_club %}
+                Edit Club: {{ editing_club.name }}
+            {% else %}
+                Add New Club / Society
+            {% endif %}
+        </h2>
+        {% if editing_club %}
+            <a href="{{ url_for('auth.admin_users') }}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;">Cancel Edit</a>
+        {% endif %}
     </div>
 
     <div class="dash-panel">
-        <form method="POST" action="{{ url_for('auth.admin_add_club') }}" enctype="multipart/form-data">
+        <form method="POST"
+              action="{{ url_for('auth.admin_edit_club') if editing_club else url_for('auth.admin_add_club') }}"
+              enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            {% if editing_club %}
+                <input type="hidden" name="club_id" value="{{ editing_club.id }}">
+            {% endif %}
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
                 <div class="form-group" style="margin-bottom: 0;">
                     <label for="new_club_name">Club / Society Name *</label>
                     <input class="form-control" type="text" id="new_club_name" name="name"
+                           value="{{ editing_club.name if editing_club else '' }}"
                            placeholder="e.g., Robotics Club" required>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 0;">
                     <label for="new_club_category">Category *</label>
                     <select class="form-control" id="new_club_category" name="category" required>
-                        <option value="Technical Society">Technical Society</option>
-                        <option value="Cultural Club">Cultural Club</option>
+                        <option value="Technical Society" {% if editing_club and 'technical' in editing_club.category|lower %}selected{% endif %}>Technical Society</option>
+                        <option value="Cultural Club" {% if editing_club and 'cultural' in editing_club.category|lower %}selected{% endif %}>Cultural Club</option>
                     </select>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 0;">
-                    <label for="new_club_logo">Club Logo (PNG / JPG / WebP) *</label>
+                    <label for="new_club_logo">
+                        Club Logo (PNG / JPG / WebP){% if not editing_club %} *{% else %} (optional to replace){% endif %}
+                    </label>
                     <input class="form-control" type="file" id="new_club_logo" name="club_logo"
-                           accept="image/png,image/jpeg,image/webp,image/gif" required>
+                           accept="image/png,image/jpeg,image/webp,image/gif" {% if not editing_club %}required{% endif %}>
+                    {% if editing_club and editing_club.logo_url %}
+                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+                            <img src="{{ editing_club.logo_url }}" alt="Current logo" class="club-logo-thumb club-logo-thumb-sm">
+                            <small style="color: var(--muted);">Current logo kept if no new file chosen</small>
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="form-group" style="margin-bottom: 0;">
                     <label for="new_club_email">Contact Email</label>
                     <input class="form-control" type="email" id="new_club_email" name="contact_email"
+                           value="{{ editing_club.contact_email if editing_club else '' }}"
                            placeholder="e.g., robotics@nitkkr.ac.in">
                 </div>
 
                 <div class="form-group" style="margin-bottom: 0;">
                     <label for="new_club_venue">Meeting Venue</label>
                     <input class="form-control" type="text" id="new_club_venue" name="meeting_venue"
+                           value="{{ editing_club.meeting_venue if editing_club else '' }}"
                            placeholder="e.g., Seminar Hall / Lab 2">
                 </div>
             </div>
@@ -65,10 +90,17 @@
             <div class="form-group" style="margin-bottom: 14px;">
                 <label for="new_club_desc">Short Description</label>
                 <textarea class="form-control" id="new_club_desc" name="description" rows="2"
-                          placeholder="Brief overview of what this club or society does..."></textarea>
+                          placeholder="Brief overview of what this club or society does...">{{ editing_club.description if editing_club else '' }}</textarea>
             </div>
 
-            <button type="submit" class="btn btn-primary">+ Add Club</button>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="submit" class="btn btn-primary">
+                    {% if editing_club %}Save Club Changes{% else %}+ Add Club{% endif %}
+                </button>
+                {% if editing_club %}
+                    <a href="{{ url_for('auth.admin_users') }}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
         </form>
     </div>
 </section>
@@ -143,6 +175,10 @@
                         </td>
                         <td>
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <a href="{{ url_for('auth.admin_users', edit_club=club.id) }}#clubFormCard"
+                                   class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;">
+                                    Edit
+                                </a>
                                 {% if club.assigned_student_id %}
                                     <form method="POST" action="{{ url_for('auth.admin_revoke_president') }}">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

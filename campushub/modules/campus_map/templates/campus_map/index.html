@@ -114,6 +114,27 @@
     font-size: 12px;
     font-weight: 900;
 }
+.pin.has-events .pin-mark {
+    background: #16875a;
+    box-shadow: 0 0 0 4px rgba(22, 135, 90, 0.25), 0 3px 12px rgba(0, 0, 0, 0.34);
+}
+.pin-event-count {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #f59e0b;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
 .pin:hover,
 .pin:focus-visible,
 .pin.is-active {
@@ -233,20 +254,42 @@
             <img src="{{ url_for('static', filename='images/map.jpeg') }}"
                  alt="Illustrated map of NIT Kurukshetra campus showing academic buildings, library, hostels, sports ground, and facilities">
             {% for activity in campus_activities %}
-                <button class="pin"
+                <button class="pin {% if activity.event_count %}has-events{% endif %}"
                         type="button"
                         data-pin-id="{{ activity.id }}"
                         style="--x:{{ activity.x }}%;--y:{{ activity.y }}%"
                         aria-label="{{ activity.name }}: {{ activity.title }}">
                     <span class="pin-mark"><i>•</i></span>
+                    {% if activity.event_count %}
+                        <span class="pin-event-count" title="{{ activity.event_count }} event(s) here">{{ activity.event_count }}</span>
+                    {% endif %}
                     <span class="tooltip" role="tooltip">
-                        <span class="status">{{ activity.status }}</span>
+                        <span class="status">{{ activity.status }}{% if activity.event_count %} · {{ activity.event_count }} Event{% if activity.event_count != 1 %}s{% endif %}{% endif %}</span>
                         <b>{{ activity.name }}</b>
                         <p>{{ activity.title }} — {{ activity.description }}</p>
                         <small>{{ activity.time }}</small>
                     </span>
                 </button>
             {% endfor %}
+        </div>
+    </div>
+
+    <!-- Selected Location & Live Events Panel (shown when a pin or card is clicked) -->
+    <div id="mapSelectedPanel" class="map-selected-panel" hidden>
+        <div class="map-selected-head">
+            <div>
+                <span id="mapSelectedStatus" class="club-pill club-pill-tech"></span>
+                <h3 id="mapSelectedName" style="margin: 6px 0 4px;"></h3>
+                <p id="mapSelectedDesc" style="font-size: 13.5px; color: var(--muted); margin: 0;"></p>
+                <small id="mapSelectedTime" style="display: inline-block; margin-top: 6px; color: var(--brand); font-weight: 700;"></small>
+            </div>
+            <button type="button" id="mapSelectedClose" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;">Close ×</button>
+        </div>
+        <div class="map-selected-events">
+            <h4 id="mapSelectedEventsTitle" style="font-size: 14px; font-weight: 800; color: var(--ink); margin-bottom: 10px;">
+                Events at this Location
+            </h4>
+            <div id="mapSelectedEventsList"></div>
         </div>
     </div>
 </section>
@@ -256,7 +299,14 @@
         <article class="card card-interactive activity-card" data-focus-pin="{{ activity.id }}">
             <div class="card-pin">⌖</div>
             <div>
-                <h3>{{ activity.name }}</h3>
+                <h3>
+                    {{ activity.name }}
+                    {% if activity.event_count %}
+                        <span class="notif-count-pill" style="font-size: 11px; padding: 2px 8px; margin-left: 6px;">
+                            {{ activity.event_count }} Event{% if activity.event_count != 1 %}s{% endif %}
+                        </span>
+                    {% endif %}
+                </h3>
                 <p>{{ activity.title }}</p>
                 <small>{{ activity.status }} · {{ activity.time }}</small>
             </div>
@@ -268,7 +318,20 @@
 {% block extra_js %}
 <script>
 (function () {
+    const locationsData = {{ campus_activities | tojson }};
+    const locationsById = {};
+    locationsData.forEach(loc => { locationsById[loc.id] = loc; });
+
     const inner = document.getElementById("mapInner");
+    const panel = document.getElementById("mapSelectedPanel");
+    const panelStatus = document.getElementById("mapSelectedStatus");
+    const panelName = document.getElementById("mapSelectedName");
+    const panelDesc = document.getElementById("mapSelectedDesc");
+    const panelTime = document.getElementById("mapSelectedTime");
+    const panelEventsTitle = document.getElementById("mapSelectedEventsTitle");
+    const panelEventsList = document.getElementById("mapSelectedEventsList");
+    const eventsBaseUrl = "{{ url_for('events.index') }}";
+
     let zoom = 1;
     function applyZoom() {
         inner.style.transform = "scale(" + zoom + ")";
@@ -277,10 +340,59 @@
     document.getElementById("zoomOut").addEventListener("click", () => { zoom = Math.max(zoom - 0.15, 1); applyZoom(); });
     document.getElementById("resetZoom").addEventListener("click", () => { zoom = 1; applyZoom(); });
 
+    function escapeHtml(str) {
+        const div = document.createElement("div");
+        div.textContent = str || "";
+        return div.innerHTML;
+    }
+
+    function renderLocationPanel(locId) {
+        const loc = locationsById[locId];
+        if (!loc || !panel) return;
+        panelStatus.textContent = loc.status || "Location";
+        panelName.textContent = loc.name || "";
+        panelDesc.textContent = loc.description || loc.title || "";
+        panelTime.textContent = "Hours: " + (loc.time || "As scheduled");
+
+        const evs = loc.events || [];
+        panelEventsTitle.textContent = "Events at " + loc.name + " (" + evs.length + ")";
+        if (evs.length === 0) {
+            panelEventsList.innerHTML = '<p style="font-size: 13px; color: var(--muted); margin: 0;">No events are currently scheduled at this location.</p>';
+        } else {
+            panelEventsList.innerHTML = evs.map(ev => {
+                const evUrl = eventsBaseUrl + "?category=" + encodeURIComponent(ev.category || "other");
+                const regBtn = ev.registration_url
+                    ? '<a href="' + escapeHtml(ev.registration_url) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">Register ↗</a>'
+                    : "";
+                return (
+                    '<div class="map-event-row">' +
+                        '<div>' +
+                            '<strong>' + escapeHtml(ev.title) + '</strong>' +
+                            '<div class="map-event-meta">' +
+                                escapeHtml(ev.organizer) + ' · ' + escapeHtml(ev.event_date) +
+                                (ev.event_time ? ' · ' + escapeHtml(ev.event_time) : '') +
+                            '</div>' +
+                        '</div>' +
+                        '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+                            '<a href="' + evUrl + '" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">View Event →</a>' +
+                            regBtn +
+                        '</div>' +
+                    '</div>'
+                );
+            }).join("");
+        }
+        panel.hidden = false;
+    }
+
     function activatePin(pin) {
         const wasActive = pin.classList.contains("is-active");
         document.querySelectorAll(".pin.is-active").forEach(p => p.classList.remove("is-active"));
-        if (!wasActive) pin.classList.add("is-active");
+        if (!wasActive) {
+            pin.classList.add("is-active");
+            renderLocationPanel(pin.dataset.pinId);
+        } else if (panel) {
+            panel.hidden = true;
+        }
     }
 
     document.querySelectorAll(".pin").forEach(pin => {
@@ -289,7 +401,10 @@
             activatePin(pin);
         });
         pin.addEventListener("keydown", e => {
-            if (e.key === "Escape") pin.classList.remove("is-active");
+            if (e.key === "Escape") {
+                pin.classList.remove("is-active");
+                if (panel) panel.hidden = true;
+            }
         });
     });
 
@@ -297,14 +412,24 @@
         card.addEventListener("click", () => {
             const target = document.querySelector('.pin[data-pin-id="' + card.dataset.focusPin + '"]');
             if (target) {
-                activatePin(target);
-                document.getElementById("mapViewport").scrollIntoView({ behavior: "smooth", block: "center" });
+                document.querySelectorAll(".pin.is-active").forEach(p => p.classList.remove("is-active"));
+                target.classList.add("is-active");
+                renderLocationPanel(card.dataset.focusPin);
+                panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
             }
         });
     });
 
+    const closeBtn = document.getElementById("mapSelectedClose");
+    if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+            document.querySelectorAll(".pin.is-active").forEach(p => p.classList.remove("is-active"));
+            if (panel) panel.hidden = true;
+        });
+    }
+
     document.addEventListener("click", e => {
-        if (!e.target.closest(".pin") && !e.target.closest("[data-focus-pin]")) {
+        if (!e.target.closest(".pin") && !e.target.closest("[data-focus-pin]") && !e.target.closest("#mapSelectedPanel")) {
             document.querySelectorAll(".pin.is-active").forEach(p => p.classList.remove("is-active"));
         }
     });

@@ -1,7 +1,9 @@
 """Service layer for CampusHub Events module."""
 
+from datetime import datetime
 import math
 from pathlib import Path
+import re
 import uuid
 
 from flask import current_app
@@ -371,6 +373,51 @@ def get_all_db_events():
             """
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def _event_is_on_date(event_date_str, target_date):
+    """Return True if an event_date string matches target_date (month/day, and year if present)."""
+    raw = (event_date_str or "").strip()
+    if not raw:
+        return False
+
+    cleaned = re.sub(r"(\d+)(st|nd|rd|th)\b", r"\1", raw, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+", " ", cleaned.replace(",", " ")).strip()
+
+    for fmt in (
+        "%Y-%m-%d",
+        "%d-%m-%Y",
+        "%d/%m/%Y",
+        "%d.%m.%Y",
+        "%b %d %Y",
+        "%B %d %Y",
+        "%d %b %Y",
+        "%d %B %Y",
+    ):
+        try:
+            parsed = datetime.strptime(cleaned, fmt).date()
+            return parsed == target_date
+        except ValueError:
+            continue
+
+    # Formats without explicit year (e.g. "29 Nov", "Nov 29", "1 December")
+    for fmt in ("%b %d", "%B %d", "%d %b", "%d %B"):
+        try:
+            parsed = datetime.strptime(cleaned, fmt)
+            return parsed.month == target_date.month and parsed.day == target_date.day
+        except ValueError:
+            continue
+
+    return False
+
+
+def get_todays_events(reference_date=None):
+    """Return all public events scheduled for today."""
+    today = reference_date or datetime.now().date()
+    return [
+        ev for ev in get_public_events()
+        if _event_is_on_date(ev.get("event_date"), today)
+    ]
 
 
 def can_post_events(student_id, is_admin):

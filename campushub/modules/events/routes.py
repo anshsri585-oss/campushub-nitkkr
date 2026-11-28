@@ -1,5 +1,7 @@
 """Flask routes for the Events module."""
 
+from datetime import datetime
+
 from flask import (
     Blueprint,
     flash,
@@ -45,10 +47,14 @@ def index():
         session.get("student_id"),
         bool(session.get("admin_logged_in")),
     )
+    todays_events = service.get_todays_events()
+    today_label = datetime.now().strftime("%b %d, %Y").replace(" 0", " ")
 
     return render_template(
         "events/index.html",
         events=paged["events"],
+        todays_events=todays_events,
+        today_label=today_label,
         page=paged["page"],
         total_pages=paged["total_pages"],
         total_events=paged["total"],

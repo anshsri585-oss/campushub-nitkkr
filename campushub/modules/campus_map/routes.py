@@ -14,9 +14,9 @@ campus_map_bp = Blueprint(
 
 @campus_map_bp.route("/")
 def index():
-    """Render the interactive campus map with pins and location cards."""
+    """Render the interactive campus map with pins, live location events, and directory cards."""
     selected_kind = request.args.get("kind", "all").strip().lower()
-    locations = service.get_locations(selected_kind)
+    locations = service.get_locations_with_events(selected_kind)
     return render_template(
         "campus_map/index.html",
         campus_activities=locations,
@@ -28,6 +28,6 @@ def index():
 
 @campus_map_bp.route("/api/locations")
 def api_locations():
-    """JSON endpoint returning campus locations for client-side tools or other modules."""
+    """JSON endpoint returning campus locations (with matched events)."""
     kind = request.args.get("kind")
-    return jsonify(service.get_locations(kind))
+    return jsonify(service.get_locations_with_events(kind))

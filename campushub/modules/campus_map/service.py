@@ -1,5 +1,7 @@
 """Data and query service for the Campus Map module."""
 
+from campushub.modules.events import service as events_service
+
 CAMPUS_LOCATIONS = [
     {
         "id": "library",
@@ -11,6 +13,7 @@ CAMPUS_LOCATIONS = [
         "description": "Central academic library with reading halls, digital archives, and reference sections.",
         "time": "8:00 AM – 10:00 PM",
         "kind": "academic",
+        "aliases": ["library", "central library"],
     },
     {
         "id": "computer-dept",
@@ -22,6 +25,7 @@ CAMPUS_LOCATIONS = [
         "description": "Computer Engineering classrooms, faculty offices, and computing labs.",
         "time": "9:00 AM – 5:30 PM",
         "kind": "academic",
+        "aliases": ["computer", "cse", "cs dept", "computer eng"],
     },
     {
         "id": "l-block",
@@ -33,6 +37,7 @@ CAMPUS_LOCATIONS = [
         "description": "Primary lecture hall complex for undergraduate and postgraduate classes.",
         "time": "8:30 AM – 5:30 PM",
         "kind": "academic",
+        "aliases": ["l block", "l-block", "lh-1", "lh-2", "lh-3", "lh-4"],
     },
     {
         "id": "ccn",
@@ -44,17 +49,127 @@ CAMPUS_LOCATIONS = [
         "description": "Central computing facility, high-speed internet hub, and campus IT services.",
         "time": "9:00 AM – 8:00 PM",
         "kind": "academic",
+        "aliases": ["ccn", "computing", "ccn lab", "ccn seminar"],
+    },
+    {
+        "id": "mba",
+        "name": "MBA Department",
+        "x": 34.0,
+        "y": 46.5,
+        "status": "Academic Block",
+        "title": "Department of Business Administration",
+        "description": "MBA lecture rooms, seminar spaces, and management department offices.",
+        "time": "9:00 AM – 5:30 PM",
+        "kind": "academic",
+        "aliases": ["mba", "business administration", "management"],
+    },
+    {
+        "id": "applied",
+        "name": "Applied Sciences Dept.",
+        "x": 40.0,
+        "y": 46.5,
+        "status": "Academic Block",
+        "title": "Physics, Chemistry & Mathematics",
+        "description": "Applied sciences classrooms, laboratories, and first-year academic labs.",
+        "time": "9:00 AM – 5:30 PM",
+        "kind": "academic",
+        "aliases": ["applied", "applied sciences", "physics", "chemistry"],
+    },
+    {
+        "id": "civil",
+        "name": "Civil Engineering Dept.",
+        "x": 45.5,
+        "y": 46.5,
+        "status": "Academic Block",
+        "title": "Civil engineering & labs",
+        "description": "Civil Engineering lecture halls, structural & geotechnical labs, and faculty rooms.",
+        "time": "9:00 AM – 5:30 PM",
+        "kind": "academic",
+        "aliases": ["civil", "civil eng", "civil dept"],
+    },
+    {
+        "id": "mech",
+        "name": "Mechanical Engineering Dept.",
+        "x": 51.0,
+        "y": 46.5,
+        "status": "Academic Block",
+        "title": "Mechanical & workshop block",
+        "description": "Mechanical Engineering classrooms, CAD/CAM labs, and department offices.",
+        "time": "9:00 AM – 5:30 PM",
+        "kind": "academic",
+        "aliases": ["mech", "mechanical", "mechanical eng"],
+    },
+    {
+        "id": "elect",
+        "name": "Electrical Engineering Dept.",
+        "x": 56.5,
+        "y": 46.5,
+        "status": "Academic Block",
+        "title": "Electrical & power systems block",
+        "description": "Electrical Engineering classrooms, machines & power labs, and faculty wing.",
+        "time": "9:00 AM – 5:30 PM",
+        "kind": "academic",
+        "aliases": ["elect", "electrical", "ee dept", "electrical eng"],
+    },
+    {
+        "id": "lhc",
+        "name": "Lecture Hall Complex (LHC)",
+        "x": 39.5,
+        "y": 55.5,
+        "status": "Academic Block",
+        "title": "Main lecture theatres",
+        "description": "Large amphitheatre-style lecture halls for common courses, talks, and workshops.",
+        "time": "8:30 AM – 6:30 PM",
+        "kind": "academic",
+        "aliases": ["lhc", "lecture hall complex", "lecture hall"],
+    },
+    {
+        "id": "exam-hall",
+        "name": "Examination Hall",
+        "x": 62.0,
+        "y": 64.0,
+        "status": "Academic Venue",
+        "title": "Institute examination centre",
+        "description": "Dedicated venue for mid-semester and end-semester institute examinations.",
+        "time": "Exam schedule hours",
+        "kind": "academic",
+        "aliases": ["exam hall", "examination hall"],
     },
     {
         "id": "oat",
         "name": "Open Air Theatre (OAT)",
         "x": 49.0,
-        "y": 59.0,
+        "y": 60.0,
         "status": "Event Venue",
         "title": "Cultural & fest venue",
         "description": "Main outdoor amphitheatre for Confluence, Techspardha, performances, and student gatherings.",
         "time": "Events as scheduled",
         "kind": "event",
+        "aliases": ["oat", "open air theatre", "amphitheatre"],
+    },
+    {
+        "id": "jubilee-hall",
+        "name": "Jubilee Hall",
+        "x": 35.5,
+        "y": 34.0,
+        "status": "Event Venue",
+        "title": "Main campus auditorium",
+        "description": "Primary indoor auditorium for cultural shows, orientations, talks, and institute ceremonies.",
+        "time": "Events as scheduled",
+        "kind": "event",
+        "aliases": ["jubilee", "jubilee hall", "auditorium"],
+    },
+    {
+        "id": "senate-hall",
+        "name": "Senate Hall",
+        "x": 68.0,
+        "y": 64.0,
+        "status": "Event Venue",
+        "title": "Seminar & conference hall",
+        "description": "Official hall for guest lectures, club seminars, symposiums, and formal meetings.",
+        "time": "Events as scheduled",
+        "kind": "event",
+        "aliases": ["senate", "senate hall", "seminar hall"],
     },
     {
         "id": "sports-ground",
@@ -66,17 +181,7 @@ CAMPUS_LOCATIONS = [
         "description": "Main campus sports ground for cricket, football, athletics, and inter-NIT practice.",
         "time": "5:30 AM – 8:00 PM",
         "kind": "sports",
-    },
-    {
-        "id": "exam-hall",
-        "name": "Examination Hall",
-        "x": 63.5,
-        "y": 64.0,
-        "status": "Academic Venue",
-        "title": "Institute examination centre",
-        "description": "Dedicated venue for mid-semester and end-semester institute examinations.",
-        "time": "Exam schedule hours",
-        "kind": "academic",
+        "aliases": ["sports", "sports ground", "main ground", "ground", "stadium"],
     },
     {
         "id": "guest-house",
@@ -88,20 +193,58 @@ CAMPUS_LOCATIONS = [
         "description": "Accommodation and hospitality facility for visiting faculty, speakers, and guests.",
         "time": "24/7 Reception",
         "kind": "facility",
+        "aliases": ["guest house", "nit guest house"],
     },
 ]
+
+
+def _event_matches_location(event, location):
+    """Check if an event's venue string matches a campus map location."""
+    venue = (event.get("venue") or "").strip().lower()
+    if not venue:
+        return False
+    if location["name"].lower() in venue or venue in location["name"].lower():
+        return True
+    for alias in location.get("aliases", ()):
+        if alias and alias.lower() in venue:
+            return True
+    return False
 
 
 def get_locations(kind=None):
     """Return all campus locations, optionally filtered by kind."""
     if not kind or kind == "all":
-        return list(CAMPUS_LOCATIONS)
-    return [loc for loc in CAMPUS_LOCATIONS if loc["kind"] == kind]
+        return [dict(loc) for loc in CAMPUS_LOCATIONS]
+    return [dict(loc) for loc in CAMPUS_LOCATIONS if loc["kind"] == kind]
+
+
+def get_locations_with_events(kind=None):
+    """Return campus locations enriched with all uploaded events happening at each location."""
+    locations = get_locations(kind)
+    all_events = events_service.get_public_events()
+    for loc in locations:
+        matched = [
+            {
+                "id": ev["id"],
+                "title": ev["title"],
+                "category": ev.get("category") or "other",
+                "event_date": ev.get("event_date") or "",
+                "event_time": ev.get("event_time") or "",
+                "venue": ev.get("venue") or loc["name"],
+                "organizer": ev.get("organizer") or "Campus Event",
+                "registration_url": ev.get("registration_url") or "",
+            }
+            for ev in all_events
+            if _event_matches_location(ev, loc)
+        ]
+        loc["events"] = matched
+        loc["event_count"] = len(matched)
+    return locations
 
 
 def get_featured_locations(limit=4):
     """Return a subset of key campus locations for the Dashboard overview."""
-    return list(CAMPUS_LOCATIONS[:limit])
+    return [dict(loc) for loc in CAMPUS_LOCATIONS[:limit]]
 
 
 def get_location_kinds():

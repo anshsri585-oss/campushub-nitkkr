@@ -959,3 +959,80 @@ def delete_club(club_id):
         conn.execute("DELETE FROM clubs WHERE id = ?", (club_id,))
         conn.commit()
     return True, f"Club '{club['name']}' removed successfully."
+
+
+def get_club_by_id(club_id):
+    """Fetch a single club by numeric ID, or None."""
+    with get_db() as conn:
+        row = conn.execute(
+            """
+            SELECT id, slug, name, category, description, president_name,
+                   president_email, contact_email, meeting_venue, logo_url
+            FROM clubs
+            WHERE id = ?
+            """,
+            (club_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def update_club(
+    club_id,
+    name,
+    category="Technical Society",
+    description="",
+    contact_email="",
+    meeting_venue="",
+    logo_url=None,
+):
+    """Update an existing club's details (Admin action). Keeps existing logo if logo_url is None."""
+    clean_name = (name or "").strip()
+    if not clean_name:
+        return False, "Club name is required."
+
+    clean_category = (category or "Technical Society").strip()
+    if clean_category not in ("Cultural Club", "Technical Society"):
+        clean_category = "Technical Society"
+
+    with get_db() as conn:
+        existing = conn.execute("SELECT id FROM clubs WHERE id = ?", (club_id,)).fetchone()
+        if not existing:
+            return False, "Club not found."
+
+        if logo_url is not None:
+            conn.execute(
+                """
+                UPDATE clubs
+                SET name = ?, category = ?, description = ?,
+                    contact_email = ?, meeting_venue = ?, logo_url = ?
+                WHERE id = ?
+                """,
+                (
+                    clean_name,
+                    clean_category,
+                    (description or "").strip(),
+                    (contact_email or "").strip(),
+                    (meeting_venue or "").strip(),
+                    logo_url,
+                    club_id,
+                ),
+            )
+        else:
+            conn.execute(
+                """
+                UPDATE clubs
+                SET name = ?, category = ?, description = ?,
+                    contact_email = ?, meeting_venue = ?
+                WHERE id = ?
+                """,
+                (
+                    clean_name,
+                    clean_category,
+                    (description or "").strip(),
+                    (contact_email or "").strip(),
+                    (meeting_venue or "").strip(),
+                    club_id,
+                ),
+            )
+        conn.commit()
+    return True, f"Club '{clean_name}' updated successfully!"

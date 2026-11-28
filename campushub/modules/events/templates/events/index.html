@@ -17,6 +17,50 @@
     {% endif %}
 </div>
 
+<!-- Events Scheduled Today Section -->
+<section class="events-today-panel" aria-label="Events scheduled today">
+    <div class="events-today-head">
+        <div>
+            <span class="events-today-badge">Scheduled Today · {{ today_label }}</span>
+            <h2>Today's Events</h2>
+        </div>
+        <span class="notif-count-pill">
+            {{ todays_events|length }} Event{% if todays_events|length != 1 %}s{% endif %} Today
+        </span>
+    </div>
+
+    {% if todays_events %}
+        <div class="events-today-list">
+            {% for ev in todays_events %}
+                <div class="events-today-item">
+                    <div>
+                        <strong>{{ ev.title }}</strong>
+                        <p>
+                            {{ ev.organizer }}
+                            {% if ev.event_time %} · {{ ev.event_time }}{% endif %}
+                            {% if ev.venue %} · {{ ev.venue }}{% endif %}
+                        </p>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <a href="{{ url_for('events.index', category=ev.category or 'cultural') }}"
+                           class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;">
+                            View Tab
+                        </a>
+                        {% if ev.registration_url %}
+                            <a href="{{ ev.registration_url }}" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-primary" style="padding: 6px 12px; font-size: 12.5px;">
+                                Register ↗
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="events-today-empty">No events are scheduled for today ({{ today_label }}).</p>
+    {% endif %}
+</section>
+
 <!-- Category Tabs + Search Row -->
 <div class="events-toolbar">
     <div class="events-tabs" role="tablist" aria-label="Event categories">
