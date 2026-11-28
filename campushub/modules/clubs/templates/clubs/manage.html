@@ -80,6 +80,16 @@
                 <span>Meetings</span>
             </a>
             {% endif %}
+
+            {% if 'resources' in allowed_panels %}
+            <a href="{{ url_for('clubs.manage', slug=club.slug, panel='resources') }}"
+               class="manage-nav-link {% if panel == 'resources' %}is-active{% endif %}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                </svg>
+                <span>Resources</span>
+            </a>
+            {% endif %}
         </nav>
 
         <div class="manage-sidebar-foot">
@@ -371,7 +381,7 @@
                 <p style="font-size: 13.5px; color: var(--muted);">No events published for {{ club.name }} yet.</p>
             {% endif %}
 
-        {% else %}
+        {% elif panel == 'meetings' %}
             <div class="manage-panel-head">
                 <span class="manage-panel-icon" aria-hidden="true">🗓️</span>
                 <div>
@@ -406,6 +416,64 @@
                     </div>
                 {% endfor %}
             </div>
+
+        {% elif panel == 'resources' %}
+            <div class="manage-panel-head">
+                <span class="manage-panel-icon" aria-hidden="true">📁</span>
+                <div>
+                    <h1>Manage Resources</h1>
+                    <p>Add or remove study guides, repositories, slides, and links for {{ club.name }} members. Changes reflect immediately on the club page.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('clubs.manage_add_resource', slug=club.slug) }}" class="card" style="padding: 20px; margin-bottom: 24px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                    <div class="form-group">
+                        <label>Resource Title *</label>
+                        <input class="form-control" type="text" name="title" placeholder="e.g., DSA Practice Sheet" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <input class="form-control" type="text" name="category" placeholder="Guide / Slides / Repo / Drive" value="Guide">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Resource URL *</label>
+                    <input class="form-control" type="url" name="resource_url" placeholder="https://..." required>
+                </div>
+                <div class="form-group">
+                    <label>Short Description</label>
+                    <input class="form-control" type="text" name="description" placeholder="Brief summary of this resource...">
+                </div>
+                <button type="submit" class="btn btn-primary">+ Add Resource</button>
+            </form>
+
+            <h2 class="manage-list-title" style="margin-bottom: 12px;">Published Resources ({{ resources|length }})</h2>
+            {% if resources %}
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    {% for res in resources %}
+                        <div class="card" style="padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <div>
+                                <strong>{{ res.title }}</strong>
+                                <span class="club-pill club-pill-tech" style="margin-left: 6px;">{{ res.category }}</span>
+                                {% if res.description %}
+                                    <div style="font-size: 13px; color: var(--muted); margin-top: 3px;">{{ res.description }}</div>
+                                {% endif %}
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <a href="{{ res.resource_url }}" target="_blank" rel="noopener noreferrer" class="manage-mini-btn" style="text-decoration: none;">Open ↗</a>
+                                <form method="POST" action="{{ url_for('clubs.manage_delete_resource', slug=club.slug) }}"
+                                      onsubmit="return confirm('Remove this resource?');">
+                                    <input type="hidden" name="resource_id" value="{{ res.id }}">
+                                    <button type="submit" class="manage-mini-btn manage-mini-danger">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                {{ empty_state("No Resources Uploaded Yet", "Use the form above to share guides, links, or materials with club members.") }}
+            {% endif %}
         {% endif %}
     </section>
 </div>

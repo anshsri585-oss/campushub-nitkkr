@@ -285,6 +285,8 @@ def _allowed_panels(perms):
         panels.append("events")
     if perms["can_schedule_meet"]:
         panels.append("meetings")
+    if perms["can_manage_members"]:
+        panels.append("resources")
     return panels
 
 
@@ -336,6 +338,73 @@ def manage(slug):
         **data,
         active_module="manage_club",
     )
+
+
+@clubs_bp.route("/<slug>/update-info", methods=["POST"])
+def update_club_info(slug):
+    """Allow Club President or Admin to edit the club's displayed text right on the club page."""
+    club, perms = _get_club_and_perms(slug)
+    if not (perms["is_president"] or perms["can_manage_members"]):
+        abort(403)
+
+    description = request.form.get("description", "").strip()
+    contact_email = request.form.get("contact_email")
+    meeting_venue = request.form.get("meeting_venue")
+
+    ok, msg = service.update_club_info(
+        club["id"],
+        description=description,
+        contact_email=contact_email,
+        meeting_venue=meeting_venue,
+    )
+    flash(msg, "success" if ok else "error")
+    next_section = request.form.get("section", "overview").strip().lower()
+    return redirect(url_for("clubs.dashboard", slug=slug, section=next_section))
+
+
+@clubs_bp.route("/<slug>/manage/resources", methods=["POST"])
+def manage_add_resource(slug):
+    """Add a club resource from the Manage Club panel (reflects immediately on the club page)."""
+    club, perms = _get_club_and_perms(slug)
+    if not perms["can_manage_members"]:
+        abort(403)
+
+    title = request.form.get("title", "").strip()
+    resource_url = request.form.get("resource_url", "").strip()
+    category = request.form.get("category", "Guide").strip() or "Guide"
+    description = request.form.get("description", "").strip()
+
+    if not title or not resource_url:
+        flash("Please provide both a resource title and a valid URL.", "error")
+        return redirect(url_for("clubs.manage", slug=slug, panel="resources"))
+
+    service.add_resource(
+        club["id"],
+        title=title,
+        resource_url=resource_url,
+        category=category,
+        description=description,
+        created_by=session.get("student_id") or "Admin",
+    )
+    flash("Club resource added!", "success")
+    return redirect(url_for("clubs.manage", slug=slug, panel="resources"))
+
+
+@clubs_bp.route("/<slug>/manage/resources/delete", methods=["POST"])
+def manage_delete_resource(slug):
+    """Delete a club resource from the Manage Club panel."""
+    club, perms = _get_club_and_perms(slug)
+    if not perms["can_manage_members"]:
+        abort(403)
+
+    try:
+        resource_id = int(request.form.get("resource_id", ""))
+    except ValueError:
+        return redirect(url_for("clubs.manage", slug=slug, panel="resources"))
+
+    service.delete_resource(club["id"], resource_id)
+    flash("Resource removed.", "success")
+    return redirect(url_for("clubs.manage", slug=slug, panel="resources"))
 
 
 @clubs_bp.route("/<slug>/manage/members/add", methods=["POST"])

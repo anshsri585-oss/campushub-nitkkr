@@ -71,6 +71,34 @@
 
     <div class="club-hero-desc">
         <p>{{ club.description }}</p>
+        {% if perms.is_president or is_admin %}
+            <details class="club-inline-edit" style="margin-top: 10px;">
+                <summary style="cursor: pointer; font-size: 13px; font-weight: 700; color: var(--brand);">
+                    ✏️ Edit Club Page Text
+                </summary>
+                <form method="POST" action="{{ url_for('clubs.update_club_info', slug=club.slug) }}" style="margin-top: 10px;">
+                    <input type="hidden" name="section" value="{{ section }}">
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label style="font-size: 12.5px;">Club Description</label>
+                        <textarea class="form-control" name="description" rows="2" required>{{ club.description }}</textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label style="font-size: 12.5px;">Contact Email</label>
+                            <input class="form-control" type="email" name="contact_email" value="{{ club.contact_email or '' }}" placeholder="club@nitkkr.ac.in">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label style="font-size: 12.5px;">Meeting Venue</label>
+                            <input class="form-control" type="text" name="meeting_venue" value="{{ club.meeting_venue or '' }}" placeholder="e.g., CCN Lab 2">
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="submit" class="btn btn-primary" style="padding: 7px 14px; font-size: 13px;">Save Changes</button>
+                        <a href="{{ url_for('clubs.manage', slug=club.slug) }}" class="btn btn-secondary" style="padding: 7px 14px; font-size: 13px;">Open Manage Club →</a>
+                    </div>
+                </form>
+            </details>
+        {% endif %}
     </div>
 </section>
 

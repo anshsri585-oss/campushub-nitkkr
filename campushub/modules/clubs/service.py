@@ -648,7 +648,7 @@ def get_club_dashboard_data(club):
         next_meeting = dict(meeting_list[0])
         next_meeting["google_calendar_url"] = build_google_calendar_url(club, next_meeting)
 
-    resource_list = [dict(r) for r in resources] if resources else _starter_club_resources(club)
+    resource_list = [dict(r) for r in resources]
 
     all_announcements = [dict(r) for r in announcements]
     member_messages = [a for a in all_announcements if (a.get("audience") or "members") == "members"]
@@ -897,6 +897,42 @@ def delete_meeting(club_id, meeting_id):
             (meeting_id, club_id),
         )
         conn.commit()
+
+
+def delete_resource(club_id, resource_id):
+    """Delete a club resource belonging to this club."""
+    with get_db() as conn:
+        conn.execute(
+            "DELETE FROM club_resources WHERE id = ? AND club_id = ?",
+            (resource_id, club_id),
+        )
+        conn.commit()
+
+
+def update_club_info(club_id, description, contact_email=None, meeting_venue=None):
+    """Allow Club President or Admin to update the club's displayed description and info."""
+    clean_desc = (description or "").strip()
+    if not clean_desc:
+        return False, "Club description cannot be empty."
+
+    with get_db() as conn:
+        conn.execute(
+            """
+            UPDATE clubs
+            SET description = ?,
+                contact_email = COALESCE(?, contact_email),
+                meeting_venue = COALESCE(?, meeting_venue)
+            WHERE id = ?
+            """,
+            (
+                clean_desc,
+                contact_email.strip() if contact_email is not None else None,
+                meeting_venue.strip() if meeting_venue is not None else None,
+                club_id,
+            ),
+        )
+        conn.commit()
+    return True, "Club page details updated successfully!"
 
 
 def create_club(
