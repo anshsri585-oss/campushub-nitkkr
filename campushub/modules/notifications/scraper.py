@@ -30,7 +30,7 @@ SECTIONS = {
 OTHERS_SOURCES = {
     "Attendance Notices": "https://nitkkr.ac.in/attendance-notices/",
     "Academic Calendar": "https://nitkkr.ac.in/academic-calender/",
-    "Ordinances": "https://nitkkr.ac.in/ug-pg-phd-ordinances/",
+    "Scholarships": "https://nitkkr.ac.in/scholarship-notifications/",
 }
 
 ALL_SECTION_ORDER = [
@@ -99,6 +99,9 @@ REMOVE_SELECTORS = [
     ".breadcrumbs",
     ".pagination",
     ".share-buttons",
+    ".menu-item",
+    ".sub-menu",
+    ".nav-item",
 ]
 
 
@@ -312,8 +315,8 @@ def classify_notice(title, section):
             return "Attendance"
         if "calendar" in lower or "holiday" in lower:
             return "Academic Calendar"
-        if "ordinance" in lower:
-            return "Ordinances"
+        if "scholar" in lower or "award" in lower:
+            return "Scholarships"
         return "Others"
 
     return "Academic"
@@ -658,9 +661,9 @@ def scrape_section(section_name, url):
 
         post_cards = _section_post_cards(soup, content, page_url)
 
-        # First collect document links directly present anywhere on the page.
-        # NITK's Exam Date Sheet page nests the newest end-sem PDFs several
-        # levels deep in lists, outside some theme-specific content wrappers.
+        # Remove header, footer, navbar, and sidebar menus before collecting document links
+        # so global site-menu PDFs (e.g. Health Center, ESS login) never leak into notices.
+        remove_irrelevant_elements(soup)
         page_links = soup.find_all("a", href=True)
         for link in page_links:
             target = normalize_url(link["href"], page_url)
@@ -789,6 +792,9 @@ def _archive_post_cards(soup):
 
 def _post_notice_documents(post_url):
     """Return every document attachment found inside an individual notice post."""
+    lower_url = (post_url or "").strip().lower()
+    if not lower_url.startswith(("http://", "https://")) or "nitkkr.ac.in" not in lower_url:
+        return [], "", ""
     try:
         soup = fetch_page(post_url)
         content = soup.select_one(
@@ -938,36 +944,45 @@ def get_all_notices(previous_notices=None):
         print(f"[ACADEMIC ERROR] {error}")
         results_by_section["Academic Notifications"] = previous_by_section.get("Academic Notifications", [])
 
-    # Filter to past 1 year only, re-route notices into relevant categories,
-    # and deduplicate by destination URL.
+    # Keep each NITK source strictly mapped to its own CampusHub section
+    # (no cross-section reshuffling), filter to the past 1 year, deduplicate
+    # within each section, and sort newest-first by date.
     now = datetime.now()
     all_notices = []
-    global_seen = set()
     skipped_old = 0
 
     for section_name in ALL_SECTION_ORDER:
+        section_items = []
+        section_seen = set()
         for notice in results_by_section.get(section_name, []):
             key = notice.get("pdf") or (notice.get("title"), notice.get("date"))
-            if key in global_seen:
+            if key in section_seen:
                 continue
-            global_seen.add(key)
+            section_seen.add(key)
 
             if not is_within_past_year(notice, reference_now=now):
                 skipped_old += 1
                 continue
 
-            resolved_section = resolve_notice_section(
-                notice.get("title", ""),
-                notice.get("pdf", ""),
-                source_section=section_name,
-            )
             cleaned_notice = dict(notice)
-            cleaned_notice["section"] = resolved_section
+            cleaned_notice["section"] = section_name
             cleaned_notice["category"] = classify_notice(
                 cleaned_notice.get("title", ""),
-                resolved_section,
+                section_name,
             )
-            all_notices.append(cleaned_notice)
+            # If the page omitted an inline date, infer DD-MM-YYYY from WordPress upload path
+            # so chronological sorting and display dates stay accurate.
+            if not (cleaned_notice.get("date") or "").strip():
+                inferred_dt = _extract_notice_datetime(cleaned_notice)
+                if inferred_dt is not None:
+                    cleaned_notice["date"] = inferred_dt.strftime("%d-%m-%Y")
+            section_items.append(cleaned_notice)
+
+        section_items.sort(
+            key=lambda n: _extract_notice_datetime(n) or datetime.min,
+            reverse=True,
+        )
+        all_notices.extend(section_items)
 
     elapsed = time.perf_counter() - start
 

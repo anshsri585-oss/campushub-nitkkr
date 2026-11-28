@@ -3,6 +3,7 @@
 from datetime import datetime
 import logging
 import math
+import re
 import threading
 import time
 
@@ -45,7 +46,7 @@ CATEGORIES = {
         "title": "Others",
         "section": "Others",
         "icon": "others",
-        "description": "Attendance notices, academic calendar, ordinances, and other updates.",
+        "description": "Attendance notices, academic calendar, scholarships, and other updates.",
     },
 }
 
@@ -72,23 +73,26 @@ def get_categories():
 
 
 def parse_notice_date(notice):
-    """Parse notice date strings into datetime objects for chronological sorting."""
+    """Parse notice date strings (or WP upload URLs) into datetime for newest-first sorting."""
     date_text = str(notice.get("date", "")).strip()
-    if not date_text:
-        return datetime.min
+    if date_text:
+        for fmt in (
+            "%d-%m-%Y",
+            "%d/%m/%Y",
+            "%d.%m.%Y",
+            "%d %B %Y",
+            "%d %b %Y",
+            "%Y-%m-%d",
+        ):
+            try:
+                return datetime.strptime(date_text, fmt)
+            except ValueError:
+                continue
 
-    for fmt in (
-        "%d-%m-%Y",
-        "%d/%m/%Y",
-        "%d.%m.%Y",
-        "%d %B %Y",
-        "%d %b %Y",
-        "%Y-%m-%d",
-    ):
-        try:
-            return datetime.strptime(date_text, fmt)
-        except ValueError:
-            continue
+    pdf_url = str(notice.get("pdf", "") or "")
+    wp_match = re.search(r"/wp-content/uploads/(20\d{2})/(0[1-9]|1[0-2])/", pdf_url)
+    if wp_match:
+        return datetime(int(wp_match.group(1)), int(wp_match.group(2)), 1)
 
     return datetime.min
 
