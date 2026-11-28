@@ -27,9 +27,11 @@ class Config:
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB max upload
     ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 
-    # SMTP settings for registration OTP emails
-    SMTP_EMAIL = os.environ.get("SMTP_EMAIL", "")
-    SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+    # Email settings for registration OTP emails
+    # On Render Free (which blocks SMTP ports 25/465/587), set BREVO_API_KEY to send via HTTPS.
+    BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+    SMTP_EMAIL = os.environ.get("SMTP_EMAIL", "").strip()
+    SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "").strip()
 
     # Optional admin credentials & registration setup code
     ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").strip().lower()
