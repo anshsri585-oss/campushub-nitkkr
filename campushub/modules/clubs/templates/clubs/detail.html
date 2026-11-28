@@ -3,6 +3,9 @@
 {% block title %}{{ club.name }}{% endblock %}
 
 {% block content %}
+{% if club.logo_url %}
+<div class="club-page-blur-bg" style="background-image: url('{{ club.logo_url }}');" aria-hidden="true"></div>
+{% endif %}
 <!-- Breadcrumb -->
 <nav class="club-breadcrumb" aria-label="Breadcrumb">
     <a href="{{ url_for('clubs.index', tab=category_tab) }}" class="club-breadcrumb-back">←</a>
@@ -16,8 +19,10 @@
 <!-- Public Club Identity Banner -->
 <section class="club-hero-card">
     <div class="club-hero-left">
-        <div class="club-hero-icon" aria-hidden="true">
-            {% if 'technical' in club.category|lower %}
+        <div class="club-hero-icon {% if club.logo_url %}has-logo{% endif %}" aria-hidden="true">
+            {% if club.logo_url %}
+                <img src="{{ club.logo_url }}" alt="{{ club.name }} logo" class="club-hero-logo-img">
+            {% elif 'technical' in club.category|lower %}
                 <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/>
                 </svg>

@@ -5160,3 +5160,37 @@ html {
     color: var(--muted);
     margin: 0;
 }
+
+/* Club Page Logo Display + Full-Page Blurred Background */
+.club-page-blur-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    filter: blur(28px) saturate(1.15);
+    transform: scale(1.12);
+    opacity: 0.18;
+}
+
+.page-main,
+.site-footer {
+    position: relative;
+    z-index: 1;
+}
+
+.club-hero-icon.has-logo {
+    padding: 0;
+    overflow: hidden;
+    background: #fff;
+    border: 1.5px solid var(--line);
+}
+
+.club-hero-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
