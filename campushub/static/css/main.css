@@ -4990,3 +4990,20 @@ html {
         background-attachment: scroll;
     }
 }
+
+.event-thumb-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+}
+
+.footer-static-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: default;
+}

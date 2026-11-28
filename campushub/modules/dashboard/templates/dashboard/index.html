@@ -83,32 +83,35 @@
         </div>
 
         <div class="event-row-list">
+            {% if upcoming_events %}
             {% for event in upcoming_events %}
-                <a href="{{ event.registration_url or url_for('events.index') }}"
-                   {% if event.registration_url %}target="_blank" rel="noopener noreferrer"{% endif %}
+                <a href="{{ url_for('events.index', category=event.category or 'cultural') }}"
                    class="event-row">
                     <div class="event-thumb event-thumb-{{ event.thumb_theme or 'tech' }}">
                         {% if event.image_url %}
                             {% if event.image_url.startswith('http://') or event.image_url.startswith('https://') %}
-                                <img src="{{ event.image_url }}" alt="{{ event.title }}">
+                                <img src="{{ event.image_url }}" alt="{{ event.title }}"
+                                     onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';">
                             {% else %}
-                                <img src="{{ url_for('static', filename=event.image_url) }}" alt="{{ event.title }}">
+                                <img src="{{ url_for('static', filename=event.image_url) }}" alt="{{ event.title }}"
+                                     onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';">
                             {% endif %}
-                        {% else %}
+                        {% endif %}
+                        <span class="event-thumb-fallback" {% if event.image_url %}style="display: none;"{% endif %} aria-hidden="true">
                             {% if event.thumb_theme == 'sports' %}
-                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8">
                                     <circle cx="12" cy="12" r="9"/><path d="M6.5 6.5c3 3 3 8 0 11"/><path d="M17.5 6.5c-3 3-3 8 0 11"/>
                                 </svg>
                             {% elif event.thumb_theme == 'culture' %}
-                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8">
                                     <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
                                 </svg>
                             {% else %}
-                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8">
                                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                                 </svg>
                             {% endif %}
-                        {% endif %}
+                        </span>
                     </div>
 
                     <div class="event-row-body">
@@ -126,6 +129,11 @@
                     <span class="event-row-arrow" aria-hidden="true">›</span>
                 </a>
             {% endfor %}
+            {% else %}
+                <p style="color: var(--muted); font-size: 14px; padding: 14px 4px;">
+                    No upcoming events uploaded yet. Check back soon!
+                </p>
+            {% endif %}
         </div>
     </div>
 
