@@ -970,12 +970,6 @@ def get_all_notices(previous_notices=None):
                 cleaned_notice.get("title", ""),
                 section_name,
             )
-            # If the page omitted an inline date, infer DD-MM-YYYY from WordPress upload path
-            # so chronological sorting and display dates stay accurate.
-            if not (cleaned_notice.get("date") or "").strip():
-                inferred_dt = _extract_notice_datetime(cleaned_notice)
-                if inferred_dt is not None:
-                    cleaned_notice["date"] = inferred_dt.strftime("%d-%m-%Y")
             section_items.append(cleaned_notice)
 
         section_items.sort(

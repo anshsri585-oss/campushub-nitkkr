@@ -98,10 +98,13 @@ def parse_notice_date(notice):
 
 
 def format_display_date(date_text):
-    """Format DD-MM-YYYY into friendly 'Nov 26, 2026' display text."""
-    dt = parse_notice_date({"date": date_text})
+    """Format genuine DD-MM-YYYY into friendly 'Nov 26, 2026' display text, or '' if absent."""
+    raw = (date_text or "").strip()
+    if not raw:
+        return ""
+    dt = parse_notice_date({"date": raw})
     if dt == datetime.min:
-        return date_text or "Official Notice"
+        return raw
     return dt.strftime("%b %d, %Y").replace(" 0", " ")
 
 
