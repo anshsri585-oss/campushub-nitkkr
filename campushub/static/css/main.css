@@ -5200,3 +5200,222 @@ html {
     object-fit: cover;
     display: block;
 }
+
+/* ============================================================
+   GLOBAL DEVICE-FRIENDLY & MANAGE CLUB MOBILE POLISH
+   ============================================================ */
+
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.manage-club-shell,
+.manage-sidebar,
+.manage-content,
+.dash-main-grid > *,
+.dash-stats-grid > *,
+.events-grid > *,
+.clubs-grid > *,
+.notif-grid > * {
+    min-width: 0;
+}
+
+.manage-table-wrap,
+.table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.manage-club-switcher select {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+@media (max-width: 820px) {
+    .manage-club-shell {
+        grid-template-columns: minmax(0, 1fr);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .manage-sidebar {
+        width: 100%;
+        padding: 16px 14px;
+        border-right: 0;
+        border-bottom: 1px solid #f0e4e4;
+    }
+
+    .manage-sidebar-head {
+        padding: 0 0 12px;
+    }
+
+    .manage-club-switcher {
+        padding: 0 0 12px;
+        margin-bottom: 12px;
+    }
+
+    .manage-club-switcher select {
+        font-size: 16px;
+    }
+
+    .manage-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        overflow: visible;
+        padding-bottom: 0;
+    }
+
+    .manage-nav-link {
+        justify-content: center;
+        padding: 10px 10px;
+        font-size: 13px;
+        border-radius: 10px;
+        border: 1px solid #f0e2e3;
+        background: #fff;
+        white-space: normal;
+        text-align: center;
+    }
+
+    .manage-nav-link.is-active {
+        border-color: var(--brand);
+    }
+
+    .manage-sidebar-foot {
+        padding: 12px 0 0;
+        margin-top: 12px;
+    }
+
+    .manage-content {
+        width: 100%;
+        padding: 18px 14px;
+    }
+
+    .manage-panel-head {
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .manage-panel-head h1 {
+        font-size: 20px;
+    }
+
+    .manage-list-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .manage-list-bar .search-bar {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .manage-add-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .manage-add-btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .manage-table {
+        min-width: 560px;
+    }
+
+    .manage-table th,
+    .manage-table td {
+        padding: 10px 10px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-main {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .events-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .events-header .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .events-toolbar,
+    .clubs-section-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .events-search-form,
+    .events-search-box {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .map-selected-panel,
+    .events-today-panel {
+        padding: 14px 14px;
+    }
+
+    .map-selected-head {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .map-event-row,
+    .events-today-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .profile-top-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .profile-edit-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .profile-social-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-social-divider {
+        padding-left: 0;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+    }
+
+    .notif-dialog {
+        width: calc(100vw - 24px);
+        right: -56px;
+        max-width: 360px;
+    }
+}
