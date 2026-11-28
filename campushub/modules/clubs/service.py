@@ -215,7 +215,7 @@ def get_all_clubs():
         rows = conn.execute(
             """
             SELECT id, slug, name, category, description, president_name,
-                   president_email, contact_email, meeting_venue
+                   president_email, contact_email, meeting_venue, logo_url
             FROM clubs
             ORDER BY name ASC
             """
@@ -232,7 +232,7 @@ def get_student_clubs(student_id):
         rows = conn.execute(
             """
             SELECT c.id, c.slug, c.name, c.category, c.description,
-                   c.president_name, c.meeting_venue, m.role
+                   c.president_name, c.meeting_venue, c.logo_url, m.role
             FROM clubs c
             JOIN club_memberships m ON m.club_id = c.id
             WHERE m.student_id = ? AND m.verified = 1
@@ -278,7 +278,7 @@ def get_club_by_slug(slug):
         row = conn.execute(
             """
             SELECT id, slug, name, category, description, president_name,
-                   president_email, contact_email, meeting_venue
+                   president_email, contact_email, meeting_venue, logo_url
             FROM clubs
             WHERE slug = ?
             """,
@@ -366,14 +366,14 @@ def is_club_manager(student_id, club_id, is_admin=False):
     return get_club_permissions(student_id, club_id, is_admin=is_admin)["has_any_manage_access"]
 
 
-def get_managed_club_for_student(student_id):
-    """Return the club dict if this student is a President or a Secretary with granted permissions."""
+def get_managed_clubs_for_student(student_id):
+    """Return all clubs where this student is a President, Lead, Admin, or permitted Secretary."""
     if not student_id:
-        return None
+        return []
     with get_db() as conn:
-        row = conn.execute(
+        rows = conn.execute(
             """
-            SELECT c.id, c.slug, c.name, m.role,
+            SELECT c.id, c.slug, c.name, c.logo_url, m.role,
                    m.can_schedule_meet, m.can_post_events, m.can_announce_members
             FROM club_memberships m
             JOIN clubs c ON c.id = m.club_id
@@ -385,12 +385,17 @@ def get_managed_club_for_student(student_id):
                         AND (m.can_schedule_meet = 1 OR m.can_post_events = 1 OR m.can_announce_members = 1)
                     )
               )
-            ORDER BY CASE m.role WHEN 'president' THEN 1 ELSE 2 END, m.id DESC
-            LIMIT 1
+            ORDER BY CASE m.role WHEN 'president' THEN 1 ELSE 2 END, c.name ASC
             """,
             (student_id,),
-        ).fetchone()
-    return dict(row) if row else None
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_managed_club_for_student(student_id):
+    """Return the primary club dict if this student has manage access to any club."""
+    clubs = get_managed_clubs_for_student(student_id)
+    return clubs[0] if clubs else None
 
 
 def get_club_public_events(club_id, club_name):
@@ -781,20 +786,21 @@ def update_secretary_permissions(
         conn.commit()
 
 
-def get_header_club_updates(student_id=None, limit=4):
-    """Return recent club meets & updates for the header notification bell dialog."""
+def get_header_club_updates(student_id=None, limit=6):
+    """Return recent club meets & updates (with urgency & timestamps) for header bell dialog."""
     updates = []
     with get_db() as conn:
         if student_id:
             meets = conn.execute(
                 """
-                SELECT m.title, m.meeting_date, m.meeting_time, m.venue, c.name AS club_name, c.slug
+                SELECT m.title, m.meeting_date, m.meeting_time, m.venue, m.created_at,
+                       c.name AS club_name, c.slug
                 FROM club_meetings m
                 JOIN club_memberships cm ON cm.club_id = m.club_id
                 JOIN clubs c ON c.id = m.club_id
                 WHERE cm.student_id = ? AND cm.verified = 1
                 ORDER BY m.id DESC
-                LIMIT 2
+                LIMIT 3
                 """,
                 (student_id,),
             ).fetchall()
@@ -806,17 +812,20 @@ def get_header_club_updates(student_id=None, limit=4):
                     "subtitle": f"{row['meeting_date']} · {row['meeting_time']} · {row['venue']}",
                     "url_type": "club_dashboard",
                     "slug": row["slug"],
+                    "is_urgent": False,
+                    "created_at": str(row["created_at"] or ""),
                 })
 
             member_anns = conn.execute(
                 """
-                SELECT a.title, a.is_urgent, a.audience, c.name AS club_name, c.slug
+                SELECT a.title, a.is_urgent, a.audience, a.created_at,
+                       c.name AS club_name, c.slug
                 FROM club_announcements a
                 JOIN club_memberships cm ON cm.club_id = a.club_id
                 JOIN clubs c ON c.id = a.club_id
                 WHERE cm.student_id = ? AND cm.verified = 1
                 ORDER BY a.is_urgent DESC, a.id DESC
-                LIMIT 3
+                LIMIT 4
                 """,
                 (student_id,),
             ).fetchall()
@@ -828,16 +837,18 @@ def get_header_club_updates(student_id=None, limit=4):
                     "subtitle": row["club_name"],
                     "url_type": "club_dashboard",
                     "slug": row["slug"],
+                    "is_urgent": bool(row["is_urgent"]),
+                    "created_at": str(row["created_at"] or ""),
                 })
 
         public_anns = conn.execute(
             """
-            SELECT a.title, a.is_urgent, c.name AS club_name, c.slug
+            SELECT a.title, a.is_urgent, a.created_at, c.name AS club_name, c.slug
             FROM club_announcements a
             JOIN clubs c ON c.id = a.club_id
             WHERE a.audience = 'public'
-            ORDER BY a.id DESC
-            LIMIT 2
+            ORDER BY a.is_urgent DESC, a.id DESC
+            LIMIT 3
             """
         ).fetchall()
         seen_titles = {u["title"] for u in updates}
@@ -845,12 +856,14 @@ def get_header_club_updates(student_id=None, limit=4):
             if row["title"] in seen_titles:
                 continue
             updates.append({
-                "kind": "Public Club Notice",
-                "tone": "green",
+                "kind": "Urgent Public Notice" if row["is_urgent"] else "Public Club Notice",
+                "tone": "rose" if row["is_urgent"] else "green",
                 "title": row["title"],
                 "subtitle": row["club_name"],
                 "url_type": "club_detail",
                 "slug": row["slug"],
+                "is_urgent": bool(row["is_urgent"]),
+                "created_at": str(row["created_at"] or ""),
             })
 
     return updates[:limit]
@@ -893,11 +906,15 @@ def create_club(
     president_name="TBD",
     contact_email="",
     meeting_venue="",
+    logo_url="",
 ):
-    """Create a new club/society (Admin action) with a unique URL slug."""
+    """Create a new club/society (Admin action) with a unique URL slug and required logo."""
     clean_name = (name or "").strip()
     if not clean_name:
         return False, "Club name is required."
+    clean_logo = (logo_url or "").strip()
+    if not clean_logo:
+        return False, "Club logo image is required."
 
     base_slug = re.sub(r"[^a-z0-9]+", "-", clean_name.lower()).strip("-") or "club"
     clean_category = (category or "Technical Society").strip()
@@ -914,8 +931,8 @@ def create_club(
         conn.execute(
             """
             INSERT INTO clubs
-                (slug, name, category, description, president_name, president_email, contact_email, meeting_venue)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                (slug, name, category, description, president_name, president_email, contact_email, meeting_venue, logo_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 slug,
@@ -926,6 +943,7 @@ def create_club(
                 (contact_email or "").strip(),
                 (contact_email or "").strip(),
                 (meeting_venue or "NIT Kurukshetra").strip(),
+                clean_logo,
             ),
         )
         conn.commit()

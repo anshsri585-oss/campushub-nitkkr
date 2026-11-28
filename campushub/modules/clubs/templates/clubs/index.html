@@ -79,13 +79,18 @@
         {% for club in clubs %}
             <article class="club-card"
                      data-search="{{ (club.name ~ ' ' ~ club.category ~ ' ' ~ club.description ~ ' ' ~ club.president_name) | lower }}">
-                <div>
-                    <h3 class="club-card-title">{{ club.name }}</h3>
-                    {% if 'technical' in club.category|lower %}
-                        <span class="club-pill club-pill-tech">{{ club.category }}</span>
-                    {% else %}
-                        <span class="club-pill club-pill-cultural">{{ club.category }}</span>
+                <div class="club-card-head-row">
+                    {% if club.logo_url %}
+                        <img src="{{ club.logo_url }}" alt="{{ club.name }} logo" class="club-logo-thumb">
                     {% endif %}
+                    <div>
+                        <h3 class="club-card-title">{{ club.name }}</h3>
+                        {% if 'technical' in club.category|lower %}
+                            <span class="club-pill club-pill-tech">{{ club.category }}</span>
+                        {% else %}
+                            <span class="club-pill club-pill-cultural">{{ club.category }}</span>
+                        {% endif %}
+                    </div>
                 </div>
 
                 <div class="club-card-footer">

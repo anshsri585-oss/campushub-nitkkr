@@ -25,7 +25,7 @@
     </div>
 
     <div class="dash-panel">
-        <form method="POST" action="{{ url_for('auth.admin_add_club') }}">
+        <form method="POST" action="{{ url_for('auth.admin_add_club') }}" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
@@ -41,6 +41,12 @@
                         <option value="Technical Society">Technical Society</option>
                         <option value="Cultural Club">Cultural Club</option>
                     </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="new_club_logo">Club Logo (PNG / JPG / WebP) *</label>
+                    <input class="form-control" type="file" id="new_club_logo" name="club_logo"
+                           accept="image/png,image/jpeg,image/webp,image/gif" required>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 0;">
@@ -118,7 +124,14 @@
             <tbody>
                 {% for club in clubs_list %}
                     <tr>
-                        <td><strong>{{ club.name }}</strong></td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                {% if club.logo_url %}
+                                    <img src="{{ club.logo_url }}" alt="{{ club.name }} logo" class="club-logo-thumb club-logo-thumb-sm">
+                                {% endif %}
+                                <strong>{{ club.name }}</strong>
+                            </div>
+                        </td>
                         <td><span class="club-pill {% if 'technical' in club.category|lower %}club-pill-tech{% else %}club-pill-cultural{% endif %}">{{ club.category }}</span></td>
                         <td>
                             {% if club.assigned_student_id %}

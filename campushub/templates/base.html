@@ -20,8 +20,6 @@
                 <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 14.18L5 13.36V17c0 2.21 3.13 4 7 4s7-1.79 7-4v-3.64l-7 3.82z"/>
             </svg>
             <span class="logo">Campus<span>Hub</span></span>
-            <span class="brand-divider" aria-hidden="true"></span>
-            <span class="brand-subtitle">NIT Kurukshetra Student Portal</span>
         </span>
     </a>
 
@@ -118,7 +116,7 @@
                 <div class="notif-dialog-head">
                     <div>
                         <strong>Important Updates</strong>
-                        <small>Club meets, club notices &amp; latest alerts</small>
+                        <small>Urgent alerts first, then latest updates</small>
                     </div>
                     <button type="button" class="notif-dialog-close" id="notifDialogClose" aria-label="Close updates">×</button>
                 </div>
@@ -128,7 +126,7 @@
                         {% for item in header_notifications %}
                             <a href="{{ item.href }}"
                                {% if item.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-                               class="notif-dialog-item">
+                               class="notif-dialog-item {% if item.is_urgent %}is-urgent{% endif %}">
                                 <span class="notif-dialog-pill notif-pill-{{ item.tone }}">{{ item.kind }}</span>
                                 <strong class="notif-dialog-title">{{ item.title }}</strong>
                                 {% if item.subtitle %}

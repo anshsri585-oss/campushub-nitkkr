@@ -198,6 +198,7 @@ def _init_postgres(database_url):
                     president_email TEXT DEFAULT '',
                     contact_email TEXT DEFAULT '',
                     meeting_venue TEXT DEFAULT '',
+                    logo_url TEXT DEFAULT '',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -287,6 +288,7 @@ def _init_postgres(database_url):
                 "ALTER TABLE club_memberships ADD COLUMN IF NOT EXISTS can_schedule_meet INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE club_memberships ADD COLUMN IF NOT EXISTS can_post_events INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE club_memberships ADD COLUMN IF NOT EXISTS can_announce_members INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS logo_url TEXT DEFAULT ''",
             ):
                 cur.execute(stmt)
         conn.commit()
@@ -350,6 +352,7 @@ def init_db(db_path, database_url=""):
             president_email TEXT DEFAULT '',
             contact_email TEXT DEFAULT '',
             meeting_venue TEXT DEFAULT '',
+            logo_url TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -462,6 +465,12 @@ def init_db(db_path, database_url=""):
     for col_name in ("can_schedule_meet", "can_post_events", "can_announce_members"):
         if col_name not in existing_mem_cols:
             conn.execute(f"ALTER TABLE club_memberships ADD COLUMN {col_name} INTEGER NOT NULL DEFAULT 0")
+
+    existing_club_cols = {
+        row[1] for row in conn.execute("PRAGMA table_info(clubs)").fetchall()
+    }
+    if "logo_url" not in existing_club_cols:
+        conn.execute("ALTER TABLE clubs ADD COLUMN logo_url TEXT DEFAULT ''")
 
     conn.commit()
     conn.close()

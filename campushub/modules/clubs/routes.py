@@ -311,12 +311,21 @@ def manage(slug):
         ):
             editing_event = candidate
 
+    student_id = session.get("student_id")
+    is_admin = bool(session.get("admin_logged_in"))
+    switchable_clubs = (
+        service.get_all_clubs()
+        if is_admin
+        else service.get_managed_clubs_for_student(student_id)
+    )
+
     return render_template(
         "clubs/manage.html",
         club=club,
         panel=panel,
         perms=perms,
         allowed_panels=allowed,
+        switchable_clubs=switchable_clubs,
         club_events=club_events,
         editing_event=editing_event,
         event_categories=event_categories,

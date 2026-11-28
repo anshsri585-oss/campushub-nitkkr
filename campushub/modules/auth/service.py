@@ -142,7 +142,7 @@ def get_clubs_with_presidents():
         rows = conn.execute(
             """
             SELECT c.id, c.slug, c.name, c.category, c.president_name, c.president_email,
-                   m.student_id AS assigned_student_id
+                   c.logo_url, m.student_id AS assigned_student_id
             FROM clubs c
             LEFT JOIN club_memberships m
                 ON m.club_id = c.id AND m.role = 'president' AND m.verified = 1

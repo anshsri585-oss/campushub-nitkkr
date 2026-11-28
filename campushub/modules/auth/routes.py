@@ -1,5 +1,6 @@
 """Flask routes for 3-role Login (Student, Club President, Admin), Student-only Registration, Profile, and Admin Panel."""
 
+import base64
 from datetime import datetime, timedelta
 import secrets
 
@@ -419,9 +420,33 @@ def admin_users():
 @auth_bp.route("/admin-add-club", methods=["POST"])
 @admin_required
 def admin_add_club():
-    """Allow Admin to add a new club or technical society."""
+    """Allow Admin to add a new club or technical society with a required logo."""
     if request.form.get("csrf_token") != session.get("admin_csrf_token"):
         return "Invalid security token", 403
+
+    logo_file = request.files.get("club_logo")
+    if not logo_file or not (logo_file.filename or "").strip():
+        flash("Club logo image is required.", "error")
+        return redirect(url_for("auth.admin_users"))
+
+    ext = logo_file.filename.rsplit(".", 1)[-1].lower() if "." in logo_file.filename else ""
+    mime_map = {
+        "png": "image/png",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "webp": "image/webp",
+        "gif": "image/gif",
+    }
+    if ext not in mime_map:
+        flash("Please upload a valid logo image (PNG, JPG, WebP, or GIF).", "error")
+        return redirect(url_for("auth.admin_users"))
+
+    raw_bytes = logo_file.read()
+    if not raw_bytes or len(raw_bytes) > 2 * 1024 * 1024:
+        flash("Logo image must be non-empty and under 2 MB.", "error")
+        return redirect(url_for("auth.admin_users"))
+
+    encoded_logo = f"data:{mime_map[ext]};base64,{base64.b64encode(raw_bytes).decode('ascii')}"
 
     ok, msg = clubs_service.create_club(
         name=request.form.get("name", ""),
@@ -430,6 +455,7 @@ def admin_add_club():
         president_name=request.form.get("president_name", "TBD"),
         contact_email=request.form.get("contact_email", ""),
         meeting_venue=request.form.get("meeting_venue", ""),
+        logo_url=encoded_logo,
     )
     flash(msg, "success" if ok else "error")
     return redirect(url_for("auth.admin_users"))
