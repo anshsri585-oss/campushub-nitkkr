@@ -342,20 +342,19 @@ def manage(slug):
 
 @clubs_bp.route("/<slug>/update-info", methods=["POST"])
 def update_club_info(slug):
-    """Allow Club President or Admin to edit the club's displayed text right on the club page."""
+    """Allow Club President or Admin to edit all club page text sections (visible to everyone)."""
     club, perms = _get_club_and_perms(slug)
     if not (perms["is_president"] or perms["can_manage_members"]):
         abort(403)
 
-    description = request.form.get("description", "").strip()
-    contact_email = request.form.get("contact_email")
-    meeting_venue = request.form.get("meeting_venue")
-
     ok, msg = service.update_club_info(
         club["id"],
-        description=description,
-        contact_email=contact_email,
-        meeting_venue=meeting_venue,
+        description=request.form.get("description", ""),
+        about_text=request.form.get("about_text"),
+        focus_tags=request.form.get("focus_tags"),
+        key_activities=request.form.get("key_activities"),
+        contact_email=request.form.get("contact_email"),
+        meeting_venue=request.form.get("meeting_venue"),
     )
     flash(msg, "success" if ok else "error")
     next_section = request.form.get("section", "overview").strip().lower()

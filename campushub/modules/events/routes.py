@@ -68,25 +68,49 @@ def index():
 
 @events_bp.route("/create", methods=["GET", "POST"])
 def create():
-    """Allow verified club members and admins to upload a new event with an optional image."""
+    """Allow eligible club officers (President / permitted Secretary) and admins to post an event."""
     student_id = session.get("student_id")
     is_admin = bool(session.get("admin_logged_in"))
 
-    if not service.can_post_events(student_id, is_admin):
-        flash("Please log in as a verified club member or admin to post an event.", "error")
-        return redirect(url_for("auth.login"))
+    eligible_clubs = service.get_eligible_clubs_for_posting(student_id, is_admin=is_admin)
+    if not is_admin and not eligible_clubs:
+        flash("Only Club Presidents, permitted Secretaries, or Admins can post an event.", "error")
+        return redirect(url_for("events.index"))
 
     categories = service.get_event_categories()
 
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         category = request.form.get("category", "cultural").strip().lower()
-        organizer = request.form.get("organizer", "").strip()
+        club_id_raw = request.form.get("club_id", "").strip()
         event_date = request.form.get("event_date", "").strip()
         event_time = request.form.get("event_time", "").strip()
         venue = request.form.get("venue", "").strip()
         description = request.form.get("description", "").strip()
-        registration_url = request.form.get("registration_url", "").strip()
+        reg_mode = request.form.get("registration_mode", "link").strip().lower()
+        registration_url = (
+            "" if reg_mode == "none" else request.form.get("registration_url", "").strip()
+        )
+
+        # Resolve eligible club
+        selected_club = None
+        if club_id_raw.isdigit():
+            cid = int(club_id_raw)
+            selected_club = next((c for c in eligible_clubs if c["id"] == cid), None)
+
+        if selected_club:
+            club_id = selected_club["id"]
+            organizer = selected_club["name"]
+        elif is_admin and club_id_raw == "general":
+            club_id = None
+            organizer = request.form.get("custom_organizer", "").strip() or "Campus Administration"
+        else:
+            flash("Please select a valid club you are eligible to post for.", "error")
+            return redirect(url_for("events.create"))
+
+        if reg_mode == "link" and not registration_url:
+            flash("Please enter a Google Form registration link or choose 'No Registration Link'.", "error")
+            return redirect(url_for("events.create"))
 
         if not all([title, organizer, event_date, venue, description]):
             flash("Please fill in all required event details.", "error")
@@ -111,6 +135,7 @@ def create():
             image_url=image_url,
             registration_url=registration_url,
             organizer=organizer,
+            club_id=club_id,
             created_by="admin" if is_admin else (student_id or ""),
         )
 
@@ -120,6 +145,8 @@ def create():
     return render_template(
         "events/create.html",
         categories=categories,
+        eligible_clubs=eligible_clubs,
+        is_admin=is_admin,
         active_module="events",
     )
 

@@ -71,36 +71,100 @@
 
     <div class="club-hero-desc">
         <p>{{ club.description }}</p>
-        {% if perms.is_president or is_admin %}
-            <details class="club-inline-edit" style="margin-top: 10px;">
-                <summary style="cursor: pointer; font-size: 13px; font-weight: 700; color: var(--brand);">
-                    ✏️ Edit Club Page Text
-                </summary>
-                <form method="POST" action="{{ url_for('clubs.update_club_info', slug=club.slug) }}" style="margin-top: 10px;">
-                    <input type="hidden" name="section" value="{{ section }}">
-                    <div class="form-group" style="margin-bottom: 10px;">
-                        <label style="font-size: 12.5px;">Club Description</label>
-                        <textarea class="form-control" name="description" rows="2" required>{{ club.description }}</textarea>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label style="font-size: 12.5px;">Contact Email</label>
-                            <input class="form-control" type="email" name="contact_email" value="{{ club.contact_email or '' }}" placeholder="club@nitkkr.ac.in">
-                        </div>
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label style="font-size: 12.5px;">Meeting Venue</label>
-                            <input class="form-control" type="text" name="meeting_venue" value="{{ club.meeting_venue or '' }}" placeholder="e.g., CCN Lab 2">
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="submit" class="btn btn-primary" style="padding: 7px 14px; font-size: 13px;">Save Changes</button>
-                        <a href="{{ url_for('clubs.manage', slug=club.slug) }}" class="btn btn-secondary" style="padding: 7px 14px; font-size: 13px;">Open Manage Club →</a>
-                    </div>
-                </form>
-            </details>
-        {% endif %}
     </div>
+
+    {% if perms.is_president or is_admin %}
+        <div class="club-hero-right-actions">
+            <button type="button"
+                    id="openEditClubModal"
+                    class="profile-edit-btn"
+                    aria-haspopup="dialog"
+                    aria-controls="editClubPageModal">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+                <span>Edit</span>
+            </button>
+        </div>
+    {% endif %}
 </section>
+
+{% if perms.is_president or is_admin %}
+<!-- Edit Club Page Content Modal -->
+<div id="editClubPageModal" class="club-edit-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editClubModalTitle" hidden>
+    <div class="club-edit-modal">
+        <div class="club-edit-modal-head">
+            <div>
+                <h2 id="editClubModalTitle">Edit {{ club.name }} Page</h2>
+                <p>Changes saved here will be visible to everyone viewing this club.</p>
+            </div>
+            <button type="button" id="closeEditClubModal" class="notif-dialog-close" aria-label="Close editor">×</button>
+        </div>
+
+        <form method="POST" action="{{ url_for('clubs.update_club_info', slug=club.slug) }}" class="club-edit-modal-form">
+            <input type="hidden" name="section" value="{{ section }}">
+
+            <div class="form-group">
+                <label for="edit_club_desc">Banner Description (Top of Club Page) *</label>
+                <textarea class="form-control" id="edit_club_desc" name="description" rows="2" required>{{ club.description }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="edit_club_about">About the Club Section Text</label>
+                <textarea class="form-control" id="edit_club_about" name="about_text" rows="3"
+                          placeholder="Describe your club's mission, history, and community...">{{ about.about_text }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="edit_club_focus">Our Focus Tags (comma-separated)</label>
+                <input class="form-control" type="text" id="edit_club_focus" name="focus_tags"
+                       value="{{ about.focus_tags_csv }}"
+                       placeholder="e.g., Aeromodelling, Drones, Robotics, Workshops">
+            </div>
+
+            <div class="form-group">
+                <label for="edit_club_activities">Key Activities (one per line)</label>
+                <textarea class="form-control" id="edit_club_activities" name="key_activities" rows="4"
+                          placeholder="Weekly workshops&#10;Annual hackathon&#10;Peer mentorship">{{ about.activities_text }}</textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                <div class="form-group">
+                    <label for="edit_club_email">Contact Email</label>
+                    <input class="form-control" type="email" id="edit_club_email" name="contact_email"
+                           value="{{ club.contact_email or '' }}" placeholder="club@nitkkr.ac.in">
+                </div>
+
+                <div class="form-group">
+                    <label for="edit_club_venue">Meeting Venue</label>
+                    <input class="form-control" type="text" id="edit_club_venue" name="meeting_venue"
+                           value="{{ club.meeting_venue or '' }}" placeholder="e.g., Seminar Hall / Lab 2">
+                </div>
+            </div>
+
+            <div class="club-edit-modal-foot">
+                <button type="button" id="cancelEditClubModal" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+(function () {
+    const openBtn = document.getElementById("openEditClubModal");
+    const modal = document.getElementById("editClubPageModal");
+    const closeBtn = document.getElementById("closeEditClubModal");
+    const cancelBtn = document.getElementById("cancelEditClubModal");
+    if (!openBtn || !modal) return;
+    function closeModal() { modal.hidden = true; document.body.style.overflow = ""; }
+    openBtn.addEventListener("click", () => { modal.hidden = false; document.body.style.overflow = "hidden"; });
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeModal(); });
+})();
+</script>
+{% endif %}
 
 <!-- 4-Tab Pill Navigation (Overview, Resources, Members, About) -->
 <nav class="club-subtabs" role="tablist" aria-label="{{ club.name }} sections">
@@ -498,7 +562,7 @@
             </div>
 
             <p class="club-about-desc">
-                The {{ club.name }} is a student-driven community at NIT Kurukshetra. {{ club.description }}
+                {{ about.about_text }}
             </p>
 
             <h3 class="club-about-subhead">Our Focus</h3>

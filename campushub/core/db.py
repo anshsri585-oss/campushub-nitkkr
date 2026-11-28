@@ -199,6 +199,9 @@ def _init_postgres(database_url):
                     contact_email TEXT DEFAULT '',
                     meeting_venue TEXT DEFAULT '',
                     logo_url TEXT DEFAULT '',
+                    about_text TEXT DEFAULT '',
+                    focus_tags TEXT DEFAULT '',
+                    key_activities TEXT DEFAULT '',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -289,6 +292,9 @@ def _init_postgres(database_url):
                 "ALTER TABLE club_memberships ADD COLUMN IF NOT EXISTS can_post_events INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE club_memberships ADD COLUMN IF NOT EXISTS can_announce_members INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS logo_url TEXT DEFAULT ''",
+                "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS about_text TEXT DEFAULT ''",
+                "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS focus_tags TEXT DEFAULT ''",
+                "ALTER TABLE clubs ADD COLUMN IF NOT EXISTS key_activities TEXT DEFAULT ''",
             ):
                 cur.execute(stmt)
         conn.commit()
@@ -353,6 +359,9 @@ def init_db(db_path, database_url=""):
             contact_email TEXT DEFAULT '',
             meeting_venue TEXT DEFAULT '',
             logo_url TEXT DEFAULT '',
+            about_text TEXT DEFAULT '',
+            focus_tags TEXT DEFAULT '',
+            key_activities TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -469,8 +478,9 @@ def init_db(db_path, database_url=""):
     existing_club_cols = {
         row[1] for row in conn.execute("PRAGMA table_info(clubs)").fetchall()
     }
-    if "logo_url" not in existing_club_cols:
-        conn.execute("ALTER TABLE clubs ADD COLUMN logo_url TEXT DEFAULT ''")
+    for col_name in ("logo_url", "about_text", "focus_tags", "key_activities"):
+        if col_name not in existing_club_cols:
+            conn.execute(f"ALTER TABLE clubs ADD COLUMN {col_name} TEXT DEFAULT ''")
 
     conn.commit()
     conn.close()

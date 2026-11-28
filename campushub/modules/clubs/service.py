@@ -278,7 +278,8 @@ def get_club_by_slug(slug):
         row = conn.execute(
             """
             SELECT id, slug, name, category, description, president_name,
-                   president_email, contact_email, meeting_venue, logo_url
+                   president_email, contact_email, meeting_venue, logo_url,
+                   about_text, focus_tags, key_activities
             FROM clubs
             WHERE slug = ?
             """,
@@ -474,9 +475,31 @@ def get_club_about_profile(club):
         },
     ]
 
+    # Override defaults with President-edited custom text if saved in DB
+    custom_about = (club.get("about_text") or "").strip()
+    about_text = custom_about or (
+        f"The {club.get('name', 'Club')} is a student-driven community at NIT Kurukshetra. "
+        f"{club.get('description', '')}"
+    )
+
+    custom_tags = [
+        t.strip() for t in (club.get("focus_tags") or "").split(",") if t.strip()
+    ]
+    if custom_tags:
+        focus_tags = [("spark", t) for t in custom_tags]
+
+    custom_activities = [
+        line.strip() for line in (club.get("key_activities") or "").splitlines() if line.strip()
+    ]
+    if custom_activities:
+        activities = custom_activities
+
     return {
+        "about_text": about_text,
         "focus_tags": focus_tags,
+        "focus_tags_csv": ", ".join(label for _, label in focus_tags),
         "activities": activities,
+        "activities_text": "\n".join(activities),
         "office_bearers": office_bearers,
         "joint_secretaries": joint_secretaries,
     }
@@ -909,30 +932,44 @@ def delete_resource(club_id, resource_id):
         conn.commit()
 
 
-def update_club_info(club_id, description, contact_email=None, meeting_venue=None):
-    """Allow Club President or Admin to update the club's displayed description and info."""
+def update_club_info(
+    club_id,
+    description,
+    about_text=None,
+    focus_tags=None,
+    key_activities=None,
+    contact_email=None,
+    meeting_venue=None,
+):
+    """Allow Club President or Admin to update all editable club page text (visible to everyone)."""
     clean_desc = (description or "").strip()
     if not clean_desc:
-        return False, "Club description cannot be empty."
+        return False, "Club tagline / description cannot be empty."
 
     with get_db() as conn:
         conn.execute(
             """
             UPDATE clubs
             SET description = ?,
+                about_text = COALESCE(?, about_text),
+                focus_tags = COALESCE(?, focus_tags),
+                key_activities = COALESCE(?, key_activities),
                 contact_email = COALESCE(?, contact_email),
                 meeting_venue = COALESCE(?, meeting_venue)
             WHERE id = ?
             """,
             (
                 clean_desc,
+                about_text.strip() if about_text is not None else None,
+                focus_tags.strip() if focus_tags is not None else None,
+                key_activities.strip() if key_activities is not None else None,
                 contact_email.strip() if contact_email is not None else None,
                 meeting_venue.strip() if meeting_venue is not None else None,
                 club_id,
             ),
         )
         conn.commit()
-    return True, "Club page details updated successfully!"
+    return True, "Club page content updated for everyone!"
 
 
 def create_club(

@@ -420,22 +420,39 @@ def get_todays_events(reference_date=None):
     ]
 
 
+def get_eligible_clubs_for_posting(student_id, is_admin=False):
+    """Return clubs the user is eligible to post events for (President, Lead, Admin, or permitted Secretary)."""
+    with get_db() as conn:
+        if is_admin:
+            rows = conn.execute(
+                "SELECT id, slug, name, category FROM clubs ORDER BY name ASC"
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+        if not student_id:
+            return []
+
+        rows = conn.execute(
+            """
+            SELECT c.id, c.slug, c.name, c.category, m.role
+            FROM club_memberships m
+            JOIN clubs c ON c.id = m.club_id
+            WHERE m.student_id = ? AND m.verified = 1
+              AND (
+                    m.role IN ('president', 'admin', 'lead')
+                    OR (m.role = 'secretary' AND m.can_post_events = 1)
+              )
+            ORDER BY CASE m.role WHEN 'president' THEN 1 ELSE 2 END, c.name ASC
+            """,
+            (student_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
 def can_post_events(student_id, is_admin):
-    """Allow admins or authenticated club members to upload campus events."""
+    """Allow admins, club presidents, leads, or secretaries with can_post_events permission."""
     if is_admin:
         return True
     if not student_id:
         return False
-
-    with get_db() as conn:
-        # Once clubs & memberships are populated, restrict to verified club members.
-        # While no club memberships exist yet, any logged-in student can test posting.
-        total_memberships = conn.execute("SELECT COUNT(*) FROM club_memberships").fetchone()[0]
-        if total_memberships == 0:
-            return True
-
-        row = conn.execute(
-            "SELECT 1 FROM club_memberships WHERE student_id = ? AND verified = 1 LIMIT 1",
-            (student_id,),
-        ).fetchone()
-        return row is not None
+    return bool(get_eligible_clubs_for_posting(student_id, is_admin=False))

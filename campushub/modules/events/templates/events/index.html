@@ -186,6 +186,7 @@
                         {% endif %}
                     </div>
 
+                    {% if event.registration_url or (is_admin and not event.is_placeholder) %}
                     <div class="event-card-actions">
                         {% if event.registration_url %}
                             <a href="{{ event.registration_url }}"
@@ -194,10 +195,6 @@
                                class="btn btn-primary event-register-btn">
                                 Register ↗
                             </a>
-                        {% else %}
-                            <span class="btn btn-secondary event-register-btn" style="cursor: default;">
-                                Registration Opening Soon
-                            </span>
                         {% endif %}
 
                         {% if is_admin and not event.is_placeholder %}
@@ -211,6 +208,7 @@
                             </form>
                         {% endif %}
                     </div>
+                    {% endif %}
                 </div>
             </article>
         {% endfor %}

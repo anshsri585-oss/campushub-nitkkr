@@ -29,11 +29,30 @@
             </div>
 
             <div class="form-group">
-                <label for="organizer">Club / Society Name *</label>
-                <input class="form-control" type="text" id="organizer" name="organizer"
-                       placeholder="e.g., Music Club, Technobyte" required>
+                <label for="club_id">Select Club / Society *</label>
+                <select class="form-control" id="club_id" name="club_id" required>
+                    {% if eligible_clubs|length > 1 or is_admin %}
+                        <option value="">Choose eligible club...</option>
+                    {% endif %}
+                    {% for cl in eligible_clubs %}
+                        <option value="{{ cl.id }}">
+                            {{ cl.name }}{% if cl.role %} ({{ cl.role|title }}){% endif %}
+                        </option>
+                    {% endfor %}
+                    {% if is_admin %}
+                        <option value="general">Other / Campus Administration</option>
+                    {% endif %}
+                </select>
             </div>
         </div>
+
+        {% if is_admin %}
+            <div class="form-group" id="customOrganizerWrap" style="display: none;">
+                <label for="custom_organizer">Organizer Name</label>
+                <input class="form-control" type="text" id="custom_organizer" name="custom_organizer"
+                       placeholder="e.g., Campus Administration, Sports Committee">
+            </div>
+        {% endif %}
 
         <div class="card-grid-2" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
             <div class="form-group">
@@ -62,10 +81,23 @@
         </div>
 
         <div class="form-group">
-            <label for="registration_url">Google Form Registration Link</label>
-            <input class="form-control" type="url" id="registration_url" name="registration_url"
-                   placeholder="https://forms.gle/...">
-            <p class="form-hint">Students clicking Register will be taken directly to this Google Form.</p>
+            <label>Registration Option *</label>
+            <div style="display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0 12px;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+                    <input type="radio" name="registration_mode" value="link" id="regModeLink" checked>
+                    <span>Submit Google Form Link</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+                    <input type="radio" name="registration_mode" value="none" id="regModeNone">
+                    <span>No Registration Link</span>
+                </label>
+            </div>
+
+            <div id="regLinkWrap">
+                <input class="form-control" type="url" id="registration_url" name="registration_url"
+                       placeholder="https://forms.gle/..." required>
+                <p class="form-hint">Students clicking Register will be taken directly to this Google Form.</p>
+            </div>
         </div>
 
         <div class="form-group">
@@ -90,20 +122,45 @@
 (function () {
     const fileInput = document.getElementById("image_file");
     const preview = document.getElementById("imagePreview");
-    if (!fileInput || !preview) return;
-    fileInput.addEventListener("change", function () {
-        const file = fileInput.files && fileInput.files[0];
-        if (!file) {
-            preview.style.display = "none";
-            return;
+    if (fileInput && preview) {
+        fileInput.addEventListener("change", function () {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) {
+                preview.style.display = "none";
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                preview.style.display = "block";
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    const regLinkRadio = document.getElementById("regModeLink");
+    const regNoneRadio = document.getElementById("regModeNone");
+    const regWrap = document.getElementById("regLinkWrap");
+    const regInput = document.getElementById("registration_url");
+    function syncRegMode() {
+        const useLink = regLinkRadio && regLinkRadio.checked;
+        if (regWrap) regWrap.style.display = useLink ? "block" : "none";
+        if (regInput) {
+            regInput.required = useLink;
+            if (!useLink) regInput.value = "";
         }
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            preview.src = e.target.result;
-            preview.style.display = "block";
-        };
-        reader.readAsDataURL(file);
-    });
+    }
+    if (regLinkRadio) regLinkRadio.addEventListener("change", syncRegMode);
+    if (regNoneRadio) regNoneRadio.addEventListener("change", syncRegMode);
+    syncRegMode();
+
+    const clubSelect = document.getElementById("club_id");
+    const customWrap = document.getElementById("customOrganizerWrap");
+    if (clubSelect && customWrap) {
+        clubSelect.addEventListener("change", function () {
+            customWrap.style.display = clubSelect.value === "general" ? "block" : "none";
+        });
+    }
 })();
 </script>
 {% endblock %}
