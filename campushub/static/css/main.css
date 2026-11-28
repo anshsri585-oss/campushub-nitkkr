@@ -5161,24 +5161,30 @@ html {
     margin: 0;
 }
 
-/* Club Page Logo Display + Full-Page Blurred Background */
+/* Club Page Logo Display + Centered Subtle Watermark Emblem */
 .club-page-blur-bg {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background-size: cover;
-    background-position: center;
+    background-size: min(400px, 58vw) auto;
+    background-position: center 54%;
     background-repeat: no-repeat;
-    filter: blur(28px) saturate(1.15);
-    transform: scale(1.12);
-    opacity: 0.18;
+    filter: none;
+    transform: none;
+    opacity: 0.09;
 }
 
 .page-main,
 .site-footer {
     position: relative;
     z-index: 1;
+}
+
+.page-main:has(.club-page-blur-bg) .club-hero-card,
+.page-main:has(.club-page-blur-bg) .dash-panel,
+.page-main:has(.club-page-blur-bg) .card {
+    background: rgba(255, 255, 255, 0.88);
 }
 
 .club-hero-icon.has-logo {
