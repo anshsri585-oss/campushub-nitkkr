@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Map | Campus Hub</title>
+<style>
+:root{--red:#b5121b;--red-dark:#850b14;--ink:#202330;--muted:#687080;--paper:#f5f6fa;--line:#e7e8ed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;line-height:1.5}
+header{background:linear-gradient(110deg,#850b14,#b5121b 65%,#c51e2a);color:#fff;padding:17px 6%;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 8px 24px rgba(67,10,18,.16)}
+.logo{font-size:25px;font-weight:800;letter-spacing:-.7px}.logo span{color:#ffd36a}
+header p{margin:2px 0 0;font-size:12px;color:#ffe9e9}
+header a{color:white;text-decoration:none;font-weight:650;border:1px solid #ffffff66;border-radius:9px;padding:9px 14px}
+main{max-width:1450px;margin:32px auto;padding:0 22px}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:20px;flex-wrap:wrap}
+.eyebrow{text-transform:uppercase;letter-spacing:2px;color:var(--red);font-size:11px;font-weight:800}
+h1{font-family:Georgia,serif;font-size:clamp(30px,4vw,46px);font-weight:500;margin:4px 0}
+.subtitle{margin:0;color:var(--muted);max-width:720px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.legend span{display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:50%;background:#16a36a;box-shadow:0 0 0 3px #16a36a22}
+.map-shell{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 12px 38px #20233012}
+.map-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 4px 13px;flex-wrap:wrap}
+.map-toolbar strong{font-size:14px}.map-toolbar small{color:var(--muted)}
+.map-controls{display:flex;gap:7px}.map-controls button{border:1px solid var(--line);background:#fff;border-radius:8px;width:36px;height:34px;font-size:19px;cursor:pointer;color:var(--ink)}
+.map-controls button:hover{border-color:var(--red);color:var(--red)}
+.map-viewport{position:relative;overflow:hidden;border-radius:13px;background:#f7f3e8;line-height:0;touch-action:pan-y}
+.map-inner{position:relative;width:100%;transform-origin:center center;transition:transform .25s ease}
+.map-inner img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.pin{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-100%);z-index:2;border:0;background:transparent;padding:0;cursor:pointer;line-height:1}
+.pin-mark{width:31px;height:31px;display:grid;place-items:center;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#b5121b;border:3px solid white;box-shadow:0 3px 12px #0005;color:#fff}
+.pin-mark i{font-style:normal;transform:rotate(45deg);font-size:12px;font-weight:900}
+.pin:hover,.pin:focus-visible,.pin.is-active{z-index:10}
+.pin:hover .pin-mark,.pin:focus-visible .pin-mark,.pin.is-active .pin-mark{background:#16875a;transform:rotate(-45deg) scale(1.13)}
+.pin:focus-visible{outline:3px solid #ffd36a;outline-offset:5px;border-radius:50%}
+.tooltip{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translate(-50%,5px);width:230px;padding:13px 14px;background:#202330;color:#fff;border-radius:12px;box-shadow:0 12px 30px #0004;opacity:0;visibility:hidden;transition:opacity .18s ease,transform .18s ease;line-height:1.4;text-align:left;pointer-events:none}
+.tooltip:after{content:"";position:absolute;left:calc(50% - 7px);top:100%;border:7px solid transparent;border-top-color:#202330}
+.pin:hover .tooltip,.pin:focus-visible .tooltip,.pin.is-active .tooltip{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.tooltip b{display:block;font-size:13px;margin-bottom:4px}.tooltip .status{display:inline-block;color:#9df0c6;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}.tooltip p{margin:0;color:#e2e5ec;font-size:11px}.tooltip small{display:block;color:#bfc5d2;margin-top:7px;font-size:10px}
+.activity-list{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.activity-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;display:flex;gap:11px;align-items:flex-start}
+.activity-card .card-pin{width:31px;height:31px;flex:0 0 31px;border-radius:10px;background:#fff0f0;color:var(--red);display:grid;place-items:center;font-weight:900}
+.activity-card h3{font-size:13px;margin:0 0 3px}.activity-card p{font-size:11px;color:var(--muted);margin:0}.activity-card small{display:block;color:#a15a1b;font-size:10px;margin-top:6px;font-weight:700}
+.note{margin:14px 3px 0;color:#777f8e;font-size:11px}
+footer{text-align:center;color:#858b97;font-size:11px;padding:30px 15px}
+@media(max-width:650px){header{padding:14px 5%}.logo{font-size:21px}main{padding:0 12px;margin:22px auto}.map-shell{padding:8px;border-radius:14px}.tooltip{width:190px}.heading{display:block}.legend{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="logo">Campus <span>Hub</span></div><p>NIT Kurukshetra Student Portal</p></div>
+  <a href="{{ url_for('show_category', category='academic') }}">← Back to Campus Hub</a>
+</header>
+<main>
+  <div class="heading">
+    <div><div class="eyebrow">Explore NIT Kurukshetra</div><h1>Interactive Campus Map</h1><p class="subtitle">Hover over a location pin to see the activity listed for that place. On touch screens, tap a pin to open its details.</p></div>
+    <div class="legend"><span><i class="dot"></i> Activity marker</span><span>⌖ Campus location</span></div>
+  </div>
+  <section class="map-shell" aria-label="Campus map and activity markers">
+    <div class="map-toolbar"><div><strong>NIT Kurukshetra Campus</strong><br><small>Choose a pin to view location activity</small></div><div class="map-controls"><button type="button" id="zoomOut" aria-label="Zoom out">−</button><button type="button" id="zoomIn" aria-label="Zoom in">+</button><button type="button" id="resetZoom" aria-label="Reset zoom">↺</button></div></div>
+    <div class="map-viewport" id="mapViewport">
+      <div class="map-inner" id="mapInner">
+        <img src="{{ url_for('static', filename='images/map.jpeg') }}" alt="Illustrated map of NIT Kurukshetra campus showing academic buildings, library, hostels, sports ground and other facilities">
+        {% for activity in campus_activities %}
+        <button class="pin" type="button" style="--x:{{ activity.x }}%;--y:{{ activity.y }}%" aria-label="{{ activity.name }}: {{ activity.title }}">
+          <span class="pin-mark"><i>•</i></span>
+          <span class="tooltip" role="tooltip"><span class="status">{{ activity.status }}</span><b>{{ activity.name }}</b><p>{{ activity.title }} — {{ activity.description }}</p><small>{{ activity.time }}</small></span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="note">Activity markers currently contain editable demo entries. Update the activity list in the <code>campus_map()</code> route in <code>app.py</code> to show real campus events and timings.</p>
+  </section>
+  <section class="activity-list" aria-label="Campus activity locations">
+    {% for activity in campus_activities %}
+    <article class="activity-card"><div class="card-pin">⌖</div><div><h3>{{ activity.name }}</h3><p>{{ activity.title }}</p><small>{{ activity.status }} · {{ activity.time }}</small></div></article>
+    {% endfor %}
+  </section>
+</main>
+<footer>Campus Hub · NIT Kurukshetra</footer>
+<script>
+(function(){
+  const inner=document.getElementById('mapInner');
+  const viewport=document.getElementById('mapViewport');
+  let zoom=1;
+  function applyZoom(){inner.style.transform='scale('+zoom+')';}
+  document.getElementById('zoomIn').addEventListener('click',()=>{zoom=Math.min(zoom+0.15,2.2);applyZoom();});
+  document.getElementById('zoomOut').addEventListener('click',()=>{zoom=Math.max(zoom-0.15,1);applyZoom();});
+  document.getElementById('resetZoom').addEventListener('click',()=>{zoom=1;applyZoom();});
+  document.querySelectorAll('.pin').forEach(pin=>{
+    pin.addEventListener('click',()=>{
+      const wasActive=pin.classList.contains('is-active');
+      document.querySelectorAll('.pin.is-active').forEach(p=>p.classList.remove('is-active'));
+      if(!wasActive)pin.classList.add('is-active');
+    });
+    pin.addEventListener('keydown',e=>{
+      if(e.key==='Escape')pin.classList.remove('is-active');
+    });
+  });
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.pin'))document.querySelectorAll('.pin.is-active').forEach(p=>p.classList.remove('is-active'));
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_state %}
+
+{% block title %}Events{% endblock %}
+
+{% block content %}
+<div class="events-header">
+    <div>
+        <h1 class="events-title">Events</h1>
+        <p class="events-subtitle">
+            Discover and register for upcoming events, organized by cultural clubs, technical societies and other activities.
+        </p>
+    </div>
+
+    {% if can_post %}
+        <a href="{{ url_for('events.create') }}" class="btn btn-primary">+ Post Event</a>
+    {% endif %}
+</div>
+
+<!-- Category Tabs + Search Row -->
+<div class="events-toolbar">
+    <div class="events-tabs" role="tablist" aria-label="Event categories">
+        <a href="{{ url_for('events.index', category='cultural', q=search_query or None) }}"
+           class="events-tab {% if selected_category == 'cultural' %}is-active{% endif %}"
+           role="tab" aria-selected="{{ 'true' if selected_category == 'cultural' else 'false' }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 6.5C2 5.4 2.9 4.5 4 4.5h6c1.1 0 2 .9 2 2v4.2c0 3.3-2.2 6-5 6.8-2.8-.8-5-3.5-5-6.8V6.5z"/>
+                <path d="M12 8.5h8c1.1 0 2 .9 2 2v3.7c0 3.1-2.1 5.7-5 6.3-1.9-.4-3.5-1.6-4.4-3.3"/>
+                <circle cx="5.5" cy="9" r=".7" fill="currentColor"/><circle cx="8.5" cy="9" r=".7" fill="currentColor"/>
+                <path d="M5.5 12c.8.8 2.2.8 3 0"/>
+            </svg>
+            <span>Cultural Clubs</span>
+        </a>
+
+        <a href="{{ url_for('events.index', category='technical', q=search_query or None) }}"
+           class="events-tab {% if selected_category == 'technical' %}is-active{% endif %}"
+           role="tab" aria-selected="{{ 'true' if selected_category == 'technical' else 'false' }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/>
+            </svg>
+            <span>Technical Societies</span>
+        </a>
+
+        <a href="{{ url_for('events.index', category='other', q=search_query or None) }}"
+           class="events-tab {% if selected_category == 'other' %}is-active{% endif %}"
+           role="tab" aria-selected="{{ 'true' if selected_category == 'other' else 'false' }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span>Other Events</span>
+        </a>
+    </div>
+
+    <form method="GET" action="{{ url_for('events.index') }}" class="events-search-form">
+        <input type="hidden" name="category" value="{{ selected_category }}">
+        <label class="events-search-box" for="eventSearchInput">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="search"
+                   id="eventSearchInput"
+                   name="q"
+                   value="{{ search_query }}"
+                   placeholder="Search events..."
+                   aria-label="Search events"
+                   autocomplete="off">
+        </label>
+    </form>
+</div>
+
+<!-- 3-Column Event Cards Grid -->
+{% if events %}
+    <div class="events-grid" id="eventsGrid">
+        {% for event in events %}
+            <article class="event-card"
+                     data-search="{{ (event.title ~ ' ' ~ event.description ~ ' ' ~ event.organizer ~ ' ' ~ (event.venue or '')) | lower }}">
+                <div class="event-card-media event-placeholder-{{ event.thumb_theme or selected_category }}">
+                    {% if event.image_url %}
+                        {% if event.image_url.startswith('http://') or event.image_url.startswith('https://') %}
+                            <img src="{{ event.image_url }}" alt="{{ event.title }}" loading="lazy">
+                        {% else %}
+                            <img src="{{ url_for('static', filename=event.image_url) }}" alt="{{ event.title }}" loading="lazy">
+                        {% endif %}
+                    {% else %}
+                        <div class="event-placeholder-inner" aria-hidden="true">
+                            {% if selected_category == 'technical' %}
+                                <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/>
+                                </svg>
+                                <span>Technical Event</span>
+                            {% elif selected_category == 'other' %}
+                                <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                                <span>Campus Event</span>
+                            {% else %}
+                                <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                                </svg>
+                                <span>Cultural Event</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    <span class="event-club-badge">{{ event.organizer }}</span>
+
+                    <button type="button"
+                            class="event-bookmark-btn"
+                            data-bookmark-id="{{ event.id }}"
+                            aria-label="Bookmark {{ event.title }}"
+                            aria-pressed="false">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="event-card-body">
+                    <h2 class="event-card-title">{{ event.title }}</h2>
+                    <p class="event-card-desc">{{ event.description }}</p>
+
+                    <div class="event-card-meta">
+                        <span class="event-meta-item">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                            </svg>
+                            <span>{{ event.event_date }}</span>
+                        </span>
+
+                        {% if event.venue %}
+                            <span class="event-meta-sep" aria-hidden="true"></span>
+                            <span class="event-meta-item">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                                </svg>
+                                <span>{{ event.venue }}</span>
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="event-card-actions">
+                        {% if event.registration_url %}
+                            <a href="{{ event.registration_url }}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-primary event-register-btn">
+                                Register ↗
+                            </a>
+                        {% else %}
+                            <span class="btn btn-secondary event-register-btn" style="cursor: default;">
+                                Registration Opening Soon
+                            </span>
+                        {% endif %}
+
+                        {% if is_admin and not event.is_placeholder %}
+                            <form method="POST"
+                                  action="{{ url_for('events.delete', event_id=event.id) }}"
+                                  onsubmit="return confirm('Delete {{ event.title|e }}?');"
+                                  style="margin-top: 8px;">
+                                <button type="submit" class="btn btn-danger-soft" style="width: 100%; padding: 7px 12px; font-size: 12.5px;">
+                                    Remove Event
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+
+    <p id="eventsNoMatch" style="display: none; text-align: center; color: var(--muted); margin-top: 28px;">
+        No events match your search.
+    </p>
+
+    <!-- Pagination -->
+    <nav class="events-pagination" aria-label="Events pagination">
+        <a href="{{ url_for('events.index', category=selected_category, q=search_query or None, page=page - 1 if page > 1 else 1) }}"
+           class="page-btn {% if page <= 1 %}is-disabled{% endif %}"
+           aria-label="Previous page">‹</a>
+
+        {% for p in range(1, total_pages + 1) %}
+            <a href="{{ url_for('events.index', category=selected_category, q=search_query or None, page=p) }}"
+               class="page-btn {% if p == page %}is-active{% endif %}"
+               {% if p == page %}aria-current="page"{% endif %}>
+                {{ p }}
+            </a>
+        {% endfor %}
+
+        <a href="{{ url_for('events.index', category=selected_category, q=search_query or None, page=page + 1 if page < total_pages else total_pages) }}"
+           class="page-btn {% if page >= total_pages %}is-disabled{% endif %}"
+           aria-label="Next page">›</a>
+    </nav>
+{% else %}
+    {{ empty_state(
+        "No Events Found",
+        "No upcoming events matched your filter. Try switching categories or clearing your search.",
+        "Reset Filters",
+        url_for("events.index", category=selected_category)
+    ) }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    // Live client-side search filtering
+    const input = document.getElementById("eventSearchInput");
+    const cards = document.querySelectorAll("#eventsGrid .event-card");
+    const noMatch = document.getElementById("eventsNoMatch");
+
+    if (input && cards.length) {
+        input.addEventListener("input", function () {
+            const q = input.value.toLowerCase().trim();
+            let visible = 0;
+            cards.forEach(function (card) {
+                const match = (card.dataset.search || "").includes(q);
+                card.style.display = match ? "flex" : "none";
+                if (match) visible++;
+            });
+            if (noMatch) noMatch.style.display = visible === 0 ? "block" : "none";
+        });
+    }
+
+    // Bookmark toggle persisted in localStorage
+    const STORAGE_KEY = "campushub_bookmarked_events";
+    let saved = [];
+    try {
+        saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch (_) {
+        saved = [];
+    }
+
+    document.querySelectorAll(".event-bookmark-btn").forEach(function (btn) {
+        const id = btn.dataset.bookmarkId;
+        if (saved.includes(id)) {
+            btn.classList.add("is-saved");
+            btn.setAttribute("aria-pressed", "true");
+        }
+        btn.addEventListener("click", function () {
+            const idx = saved.indexOf(id);
+            if (idx >= 0) {
+                saved.splice(idx, 1);
+                btn.classList.remove("is-saved");
+                btn.setAttribute("aria-pressed", "false");
+            } else {
+                saved.push(id);
+                btn.classList.add("is-saved");
+                btn.setAttribute("aria-pressed", "true");
+            }
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+            } catch (_) {}
+        });
+    });
+})();
+</script>
+{% endblock %}

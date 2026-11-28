@@ -1,0 +1,231 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block auth_content %}
+<div class="login-brand-head">
+    <div class="login-brand-row">
+        <svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor" aria-hidden="true">
+            <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 14.18L5 13.36V17c0 2.21 3.13 4 7 4s7-1.79 7-4v-3.64l-7 3.82z"/>
+        </svg>
+        <span class="login-brand-title">CampusHub</span>
+    </div>
+    <p class="login-brand-portal">NIT Kurukshetra Campus Portal</p>
+    <p class="login-brand-sub">Sign in to your account</p>
+</div>
+
+<form method="POST" action="{{ url_for('auth.login') }}" id="portalLoginForm">
+    <input type="hidden" name="role" id="selectedRoleInput" value="{{ selected_role }}">
+
+    <div class="form-group">
+        <label for="email" id="emailLabel">College Email</label>
+        <input class="form-control"
+               type="email"
+               id="email"
+               name="email"
+               placeholder="yourrollno@nitkkr.ac.in"
+               autocomplete="email"
+               required>
+    </div>
+
+    <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <div class="password-wrapper">
+            <input class="form-control"
+                   type="password"
+                   id="loginPassword"
+                   name="password"
+                   placeholder="Enter your password"
+                   autocomplete="current-password"
+                   required>
+            <button type="button"
+                    class="toggle-password"
+                    onclick="togglePasswordField('loginPassword', this)"
+                    aria-label="Show password"
+                    title="Show password">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+                    <path d="M9.9 5.2A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a15.5 15.5 0 0 1-3 3.8"/>
+                    <path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Select Role Trigger -->
+    <div class="form-group">
+        <label for="roleTriggerBtn">Select Role</label>
+        <button type="button"
+                id="roleTriggerBtn"
+                class="role-select-trigger"
+                aria-haspopup="dialog"
+                aria-expanded="false">
+            <span class="role-trigger-left">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <span id="roleTriggerText">
+                    {% if selected_role == 'student' %}Student
+                    {% elif selected_role == 'president' %}Club President
+                    {% elif selected_role == 'admin' %}Admin
+                    {% else %}Choose your role{% endif %}
+                </span>
+            </span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+            </svg>
+        </button>
+    </div>
+
+    <button type="submit" class="btn btn-primary login-submit-btn">Sign In</button>
+</form>
+
+<hr class="login-divider">
+
+<div class="auth-footer-links" style="margin-top: 0;">
+    New to CampusHub? <a href="{{ url_for('auth.register') }}">Register as Student</a>
+</div>
+
+<!-- Role Picker Modal -->
+<div class="role-modal-backdrop" id="roleModalBackdrop" hidden>
+    <div class="role-modal-card" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle">
+        <div class="role-modal-head">
+            <div>
+                <h3 id="roleModalTitle">Select Your Role</h3>
+                <p>Choose the appropriate role to continue.</p>
+            </div>
+            <button type="button" class="role-modal-close" id="roleModalClose" aria-label="Close role selector">×</button>
+        </div>
+
+        <div class="role-option-list">
+            <label class="role-option-card {% if selected_role == 'student' or not selected_role %}is-selected{% endif %}" data-role="student">
+                <span class="role-option-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                        <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 14.18L5 13.36V17c0 2.21 3.13 4 7 4s7-1.79 7-4v-3.64l-7 3.82z"/>
+                    </svg>
+                </span>
+                <span class="role-option-copy">
+                    <strong>Student</strong>
+                    <small>Access clubs, events and campus updates.</small>
+                </span>
+                <input type="radio" name="role_choice" value="student" {% if selected_role == 'student' or not selected_role %}checked{% endif %}>
+            </label>
+
+            <label class="role-option-card {% if selected_role == 'president' %}is-selected{% endif %}" data-role="president">
+                <span class="role-option-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </span>
+                <span class="role-option-copy">
+                    <strong>Club President</strong>
+                    <small>Manage your club, members, events and more.</small>
+                </span>
+                <input type="radio" name="role_choice" value="president" {% if selected_role == 'president' %}checked{% endif %}>
+            </label>
+
+            <label class="role-option-card {% if selected_role == 'admin' %}is-selected{% endif %}" data-role="admin">
+                <span class="role-option-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </span>
+                <span class="role-option-copy">
+                    <strong>Admin</strong>
+                    <small>Manage users, clubs, events and platform.</small>
+                </span>
+                <input type="radio" name="role_choice" value="admin" {% if selected_role == 'admin' %}checked{% endif %}>
+            </label>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="roleContinueBtn" style="width: 100%; padding: 12px; margin-top: 16px;">
+            Continue
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const triggerBtn = document.getElementById("roleTriggerBtn");
+    const triggerText = document.getElementById("roleTriggerText");
+    const hiddenInput = document.getElementById("selectedRoleInput");
+    const backdrop = document.getElementById("roleModalBackdrop");
+    const closeBtn = document.getElementById("roleModalClose");
+    const continueBtn = document.getElementById("roleContinueBtn");
+    const optionCards = document.querySelectorAll(".role-option-card");
+    const form = document.getElementById("portalLoginForm");
+    const emailLabel = document.getElementById("emailLabel");
+    const emailInput = document.getElementById("email");
+
+    const ROLE_LABELS = {
+        student: "Student",
+        president: "Club President",
+        admin: "Admin"
+    };
+
+    function openModal() {
+        backdrop.hidden = false;
+        triggerBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeModal() {
+        backdrop.hidden = true;
+        triggerBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function syncCards() {
+        optionCards.forEach(card => {
+            const radio = card.querySelector('input[type="radio"]');
+            card.classList.toggle("is-selected", radio.checked);
+        });
+    }
+
+    function applySelectedRole() {
+        const checked = document.querySelector('input[name="role_choice"]:checked');
+        if (!checked) return;
+        const role = checked.value;
+        hiddenInput.value = role;
+        triggerText.textContent = ROLE_LABELS[role] || "Choose your role";
+        triggerBtn.classList.add("has-value");
+        if (role === "admin") {
+            emailLabel.textContent = "Admin Email";
+            emailInput.placeholder = "admin@nitkkr.ac.in";
+        } else {
+            emailLabel.textContent = "College Email";
+            emailInput.placeholder = "yourrollno@nitkkr.ac.in";
+        }
+        closeModal();
+    }
+
+    triggerBtn.addEventListener("click", openModal);
+    closeBtn.addEventListener("click", closeModal);
+    continueBtn.addEventListener("click", applySelectedRole);
+
+    backdrop.addEventListener("click", function (e) {
+        if (e.target === backdrop) closeModal();
+    });
+
+    optionCards.forEach(card => {
+        card.addEventListener("click", function () {
+            card.querySelector('input[type="radio"]').checked = true;
+            syncCards();
+        });
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !backdrop.hidden) closeModal();
+    });
+
+    form.addEventListener("submit", function (e) {
+        if (!hiddenInput.value) {
+            e.preventDefault();
+            openModal();
+        }
+    });
+})();
+</script>
+{% endblock %}

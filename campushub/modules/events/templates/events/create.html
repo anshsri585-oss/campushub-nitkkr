@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import page_header %}
+
+{% block title %}Post Event{% endblock %}
+
+{% block content %}
+{{ page_header(
+    "Club & Society Portal",
+    "Post a New Event",
+    "Upload event details and an optional banner image. If no image is uploaded, CampusHub automatically displays a themed placeholder."
+) }}
+
+<div class="card" style="max-width: 680px;">
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="title">Event Title *</label>
+            <input class="form-control" type="text" id="title" name="title"
+                   placeholder="e.g., Open Mic Night or TechFusion '26" required>
+        </div>
+
+        <div class="card-grid-2" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+            <div class="form-group">
+                <label for="category">Category *</label>
+                <select class="form-control" id="category" name="category" required>
+                    {% for slug, info in categories.items() %}
+                        <option value="{{ slug }}">{{ info.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="organizer">Club / Society Name *</label>
+                <input class="form-control" type="text" id="organizer" name="organizer"
+                       placeholder="e.g., Music Club, Technobyte" required>
+            </div>
+        </div>
+
+        <div class="card-grid-2" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+            <div class="form-group">
+                <label for="event_date">Event Date *</label>
+                <input class="form-control" type="text" id="event_date" name="event_date"
+                       placeholder="e.g., Dec 14, 2026" required>
+            </div>
+
+            <div class="form-group">
+                <label for="event_time">Time (Optional)</label>
+                <input class="form-control" type="text" id="event_time" name="event_time"
+                       placeholder="e.g., 5:30 PM">
+            </div>
+
+            <div class="form-group">
+                <label for="venue">Venue *</label>
+                <input class="form-control" type="text" id="venue" name="venue"
+                       placeholder="e.g., OAT, Seminar Hall" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Short Description *</label>
+            <textarea class="form-control" id="description" name="description" rows="3"
+                      placeholder="Briefly describe what students can expect at this event..." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="registration_url">Google Form Registration Link</label>
+            <input class="form-control" type="url" id="registration_url" name="registration_url"
+                   placeholder="https://forms.gle/...">
+            <p class="form-hint">Students clicking Register will be taken directly to this Google Form.</p>
+        </div>
+
+        <div class="form-group">
+            <label for="image_file">Event Banner Image (Optional)</label>
+            <input class="form-control" type="file" id="image_file" name="image_file"
+                   accept="image/png,image/jpeg,image/webp,image/gif">
+            <p class="form-hint">PNG, JPG, WEBP, or GIF up to 5 MB. Leave blank to use an automatic placeholder banner.</p>
+            <img id="imagePreview" alt="Uploaded banner preview"
+                 style="display: none; margin-top: 12px; width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line);">
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 22px;">
+            <button type="submit" class="btn btn-primary">Publish Event</button>
+            <a href="{{ url_for('events.index') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const fileInput = document.getElementById("image_file");
+    const preview = document.getElementById("imagePreview");
+    if (!fileInput || !preview) return;
+    fileInput.addEventListener("change", function () {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+            preview.style.display = "none";
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            preview.src = e.target.result;
+            preview.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+    });
+})();
+</script>
+{% endblock %}

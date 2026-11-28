@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Rounded Hero Banner with NIT Kurukshetra Campus Photo on Right -->
+<section class="dash-hero" aria-label="CampusHub Welcome Banner">
+    <div class="dash-hero-content">
+        <div class="hero-kicker">NIT Kurukshetra · CampusHub</div>
+        <h1>Discover. Learn. <span>Shape Your Future.</span></h1>
+        <p>
+            Your centralized campus portal. Access official notices, interactive campus
+            navigation, upcoming college events, and student clubs from one place.
+        </p>
+        <div class="hero-actions">
+            <a href="{{ url_for('notifications.index') }}" class="btn btn-primary">Browse Notifications</a>
+            <a href="{{ url_for('events.index') }}" class="btn btn-ghost-light">Explore Events</a>
+            <a href="{{ url_for('clubs.index') }}" class="btn btn-ghost-light">View Clubs</a>
+        </div>
+    </div>
+</section>
+
+<!-- 4-Card KPI Summary Strip -->
+<section class="dash-stats-grid" aria-label="Portal overview stats">
+    <a href="{{ url_for('events.index') }}" class="stat-card">
+        <div class="stat-icon stat-icon-rose" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+        </div>
+        <div class="stat-meta">
+            <span class="stat-label">Upcoming Events</span>
+            <strong class="stat-value">{{ upcoming_events_count }}</strong>
+        </div>
+    </a>
+
+    <a href="{{ url_for('notifications.index') }}" class="stat-card">
+        <div class="stat-icon stat-icon-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+        </div>
+        <div class="stat-meta">
+            <span class="stat-label">New Notifications</span>
+            <strong class="stat-value">{{ notifications_count }}</strong>
+        </div>
+    </a>
+
+    <a href="{{ url_for('clubs.index') }}" class="stat-card">
+        <div class="stat-icon stat-icon-rose" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </div>
+        <div class="stat-meta">
+            <span class="stat-label">Active Clubs</span>
+            <strong class="stat-value">{{ clubs_count }}</strong>
+        </div>
+    </a>
+
+    <a href="{{ url_for('campus_map.index') }}" class="stat-card">
+        <div class="stat-icon stat-icon-rose" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+        </div>
+        <div class="stat-meta">
+            <span class="stat-label">Campus Map</span>
+            <strong class="stat-value stat-value-link">Explore →</strong>
+        </div>
+    </a>
+</section>
+
+<!-- Main 2-Column Dashboard Grid -->
+<section class="dash-main-grid">
+    <!-- Left Column: Latest Events -->
+    <div class="dash-panel">
+        <div class="dash-panel-header">
+            <h2 class="dash-panel-title">Latest Events</h2>
+            <a href="{{ url_for('events.index') }}" class="dash-panel-link">View All →</a>
+        </div>
+
+        <div class="event-row-list">
+            {% for event in upcoming_events %}
+                <a href="{{ event.registration_url or url_for('events.index') }}"
+                   {% if event.registration_url %}target="_blank" rel="noopener noreferrer"{% endif %}
+                   class="event-row">
+                    <div class="event-thumb event-thumb-{{ event.thumb_theme or 'tech' }}">
+                        {% if event.image_url %}
+                            {% if event.image_url.startswith('http://') or event.image_url.startswith('https://') %}
+                                <img src="{{ event.image_url }}" alt="{{ event.title }}">
+                            {% else %}
+                                <img src="{{ url_for('static', filename=event.image_url) }}" alt="{{ event.title }}">
+                            {% endif %}
+                        {% else %}
+                            {% if event.thumb_theme == 'sports' %}
+                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9"/><path d="M6.5 6.5c3 3 3 8 0 11"/><path d="M17.5 6.5c-3 3-3 8 0 11"/>
+                                </svg>
+                            {% elif event.thumb_theme == 'culture' %}
+                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+                                </svg>
+                            {% else %}
+                                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                                </svg>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+
+                    <div class="event-row-body">
+                        <h3>{{ event.title }}</h3>
+                        <p>{{ event.short_subtitle or event.organizer }}</p>
+                        <span class="event-row-date">
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                            </svg>
+                            {{ event.event_date }}
+                        </span>
+                    </div>
+
+                    <span class="event-row-arrow" aria-hidden="true">›</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Right Column: Campus Map Promo + Quick Links -->
+    <div class="dash-side-stack">
+        <!-- Explore the Campus Card -->
+        <div class="dash-panel map-promo-card">
+            <div class="map-promo-art" aria-hidden="true">
+                <svg viewBox="0 0 140 120" width="128" height="110" fill="none">
+                    <path d="M14 36 46 28 78 36 110 26 126 96 92 104 60 96 28 104 14 36Z" fill="#ece8dc" stroke="#d9d4c5" stroke-width="2"/>
+                    <path d="M46 28 60 96M78 36 92 104" stroke="#ffffff" stroke-width="3"/>
+                    <path d="M22 68 54 62 86 72 118 64" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M24 68 52 63 58 94 29 101Z" fill="#9bd366"/>
+                    <path d="M84 44 106 38 112 61 89 67Z" fill="#dfe4ec"/>
+                    <circle cx="70" cy="40" r="18" fill="#c51422"/>
+                    <path d="M70 72 56 49h28L70 72Z" fill="#c51422"/>
+                    <circle cx="70" cy="40" r="6.5" fill="#ffffff"/>
+                </svg>
+            </div>
+            <div class="map-promo-copy">
+                <span class="map-promo-badge">📍 Campus Map</span>
+                <h2>Explore the Campus</h2>
+                <p>Find departments, halls, labs and more on the interactive map.</p>
+                <a href="{{ url_for('campus_map.index') }}" class="btn btn-primary map-promo-btn">
+                    Open Campus Map →
+                </a>
+            </div>
+        </div>
+
+        <!-- Quick Links Card -->
+        <div class="dash-panel">
+            <div class="dash-panel-header" style="margin-bottom: 14px;">
+                <h2 class="dash-panel-title">Quick Links</h2>
+            </div>
+
+            <div class="quick-links-list">
+                <a href="https://nitkkr.ac.in/wp-content/uploads/2026/09/Revised-Academic-Calendar-Odd-Semester-Detailed-2026-27.pdf"
+                   target="_blank" rel="noopener noreferrer" class="quick-link-row">
+                    <span class="quick-link-left">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        <span>Academic Calendar</span>
+                    </span>
+                    <svg class="quick-link-ext" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                </a>
+
+                <a href="https://nitkkr.ac.in/" target="_blank" rel="noopener noreferrer" class="quick-link-row">
+                    <span class="quick-link-left">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                        </svg>
+                        <span>College Website</span>
+                    </span>
+                    <svg class="quick-link-ext" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                </a>
+
+                <a href="{{ url_for('notifications.index') }}" class="quick-link-row">
+                    <span class="quick-link-left">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                        </svg>
+                        <span>Student Resources</span>
+                    </span>
+                    <svg class="quick-link-ext" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,57 @@
+{# Shared reusable UI macros for CampusHub modules #}
+
+{% macro flash_messages() %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+                {% for category, message in messages %}
+                    <div class="flash-alert {% if category == 'success' %}flash-success{% elif category == 'error' %}flash-error{% endif %}">
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+{% endmacro %}
+
+{% macro page_header(eyebrow, title, subtitle='') %}
+    <div class="page-header">
+        <div>
+            {% if eyebrow %}<div class="eyebrow">{{ eyebrow }}</div>{% endif %}
+            <h1 class="page-title">{{ title }}</h1>
+            {% if subtitle %}<p class="page-subtitle">{{ subtitle }}</p>{% endif %}
+        </div>
+        {% if caller is defined %}
+            <div>{{ caller() }}</div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro notice_card(notice) %}
+    <article class="card card-accent card-interactive notice-card"
+             data-search="{{ (notice.title ~ ' ' ~ notice.date ~ ' ' ~ notice.category) | lower }}">
+        <div class="card-meta-row">
+            <span class="badge">{{ notice.category }}</span>
+            {% if notice.date %}
+                <span class="date-pill">{{ notice.date }}</span>
+            {% endif %}
+        </div>
+        <h3>{{ notice.title }}</h3>
+        <a href="{{ notice.pdf }}" target="_blank" rel="noopener noreferrer"
+           class="btn btn-primary" style="margin-top: auto; width: 100%;">
+            Open Official Notice ↗
+        </a>
+    </article>
+{% endmacro %}
+
+{% macro empty_state(title, message, action_label='', action_url='') %}
+    <div class="empty-state">
+        <h3>{{ title }}</h3>
+        <p>{{ message }}</p>
+        {% if action_label and action_url %}
+            <div style="margin-top: 16px;">
+                <a href="{{ action_url }}" class="btn btn-primary">{{ action_label }}</a>
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}

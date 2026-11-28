@@ -1,0 +1,434 @@
+{% from "components/macros.html" import flash_messages %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#a90f1b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>{% block title %}CampusHub{% endblock %} | NIT Kurukshetra</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<header class="site-header">
+    <a class="brand-link" href="{{ url_for('dashboard.index') }}">
+        <span class="brand-row">
+            <svg class="brand-icon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 14.18L5 13.36V17c0 2.21 3.13 4 7 4s7-1.79 7-4v-3.64l-7 3.82z"/>
+            </svg>
+            <span class="logo">Campus<span>Hub</span></span>
+            <span class="brand-divider" aria-hidden="true"></span>
+            <span class="brand-subtitle">NIT Kurukshetra Student Portal</span>
+        </span>
+    </a>
+
+    <nav class="top-nav" aria-label="Primary portal navigation">
+        <a href="{{ url_for('dashboard.index') }}"
+           class="top-nav-link {% if active_module == 'dashboard' %}is-active{% endif %}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>
+            </svg>
+            <span>Dashboard</span>
+        </a>
+
+        <a href="{{ url_for('campus_map.index') }}"
+           class="top-nav-link {% if active_module == 'campus_map' %}is-active{% endif %}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                <line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+            </svg>
+            <span>Campus Map</span>
+        </a>
+
+        <div class="nav-dropdown">
+            <button type="button"
+                    id="topNoticesToggle"
+                    class="nav-dropdown-trigger {% if active_module == 'notifications' %}is-active{% endif %}"
+                    aria-expanded="false"
+                    aria-controls="topNoticesMenu">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <span>Notifications</span>
+                <span class="nav-dot" aria-hidden="true"></span>
+            </button>
+            <div class="nav-dropdown-menu" id="topNoticesMenu">
+                <a href="{{ url_for('notifications.index') }}">All Notification Categories</a>
+                <div class="nav-dropdown-divider"></div>
+                {% for slug, info in notice_categories.items() %}
+                    <a href="{{ url_for('notifications.category', category=slug) }}"
+                       class="{% if active_category == slug %}is-active{% endif %}">
+                        {{ info.title }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <a href="{{ url_for('events.index') }}"
+           class="top-nav-link {% if active_module == 'events' %}is-active{% endif %}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span>Events</span>
+        </a>
+
+        <a href="{{ url_for('clubs.index') }}"
+           class="top-nav-link {% if active_module == 'clubs' %}is-active{% endif %}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Clubs</span>
+        </a>
+
+        {% if president_club %}
+            <a href="{{ url_for('clubs.manage', slug=president_club.slug) }}"
+               class="top-nav-link {% if active_module == 'manage_club' %}is-active{% endif %}">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+                <span>Manage Club</span>
+            </a>
+        {% endif %}
+    </nav>
+
+    <div class="header-actions">
+        <div class="notif-bell-wrap">
+            <button type="button"
+                    class="header-icon-btn"
+                    id="notifBellBtn"
+                    aria-label="Open important updates"
+                    aria-expanded="false"
+                    aria-controls="notifDialog"
+                    title="Important Updates">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                {% if header_notifications %}
+                    <span class="bell-badge" aria-hidden="true">{{ header_notifications|length }}</span>
+                {% endif %}
+            </button>
+
+            <div class="notif-dialog" id="notifDialog" role="dialog" aria-label="Important campus and club updates" hidden>
+                <div class="notif-dialog-head">
+                    <div>
+                        <strong>Important Updates</strong>
+                        <small>Club meets, club notices &amp; latest alerts</small>
+                    </div>
+                    <button type="button" class="notif-dialog-close" id="notifDialogClose" aria-label="Close updates">×</button>
+                </div>
+
+                {% if header_notifications %}
+                    <div class="notif-dialog-list">
+                        {% for item in header_notifications %}
+                            <a href="{{ item.href }}"
+                               {% if item.external %}target="_blank" rel="noopener noreferrer"{% endif %}
+                               class="notif-dialog-item">
+                                <span class="notif-dialog-pill notif-pill-{{ item.tone }}">{{ item.kind }}</span>
+                                <strong class="notif-dialog-title">{{ item.title }}</strong>
+                                {% if item.subtitle %}
+                                    <small class="notif-dialog-sub">{{ item.subtitle }}</small>
+                                {% endif %}
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="notif-dialog-empty">
+                        No new updates right now. Check back soon!
+                    </div>
+                {% endif %}
+
+                <div class="notif-dialog-foot">
+                    <a href="{{ url_for('notifications.index') }}">View All Official Notifications →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-wrap">
+            {% if current_student %}
+                <button type="button" class="avatar-button" id="profileButton" aria-label="Open profile menu">
+                    <span class="avatar-circle">{{ current_student.full_name[0]|upper }}</span>
+                    <span class="avatar-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-dropdown-head">
+                        <strong>{{ current_student.full_name }}</strong>
+                        <small>{{ current_student.student_id }}</small>
+                    </div>
+                    <a href="{{ url_for('auth.profile') }}">My Profile</a>
+                    <a href="{{ url_for('auth.edit_profile') }}">Edit Profile</a>
+                    <a href="{{ url_for('auth.change_password') }}">Change Password</a>
+                    <a href="{{ url_for('auth.logout') }}">Logout</a>
+                </div>
+            {% elif is_admin %}
+                <a href="{{ url_for('auth.admin_users') }}" class="profile-button">Admin</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}" class="profile-button">Login</a>
+            {% endif %}
+        </div>
+
+        <button type="button"
+                class="menu-button"
+                id="menuButton"
+                aria-label="Open navigation menu"
+                aria-expanded="false"
+                aria-controls="menuDrawer">
+            <span class="hamburger" aria-hidden="true"></span>
+        </button>
+    </div>
+</header>
+
+<div class="menu-overlay" id="menuOverlay"></div>
+<nav class="menu-drawer" id="menuDrawer" aria-label="Mobile navigation" aria-hidden="true">
+    <div class="drawer-heading">CampusHub Menu</div>
+
+    <div class="drawer-section-label">Portal Modules</div>
+    <a href="{{ url_for('dashboard.index') }}" class="drawer-link {% if active_module == 'dashboard' %}is-active{% endif %}">🏠 Dashboard</a>
+    <a href="{{ url_for('campus_map.index') }}" class="drawer-link {% if active_module == 'campus_map' %}is-active{% endif %}">🗺️ Campus Map</a>
+    <a href="{{ url_for('notifications.index') }}" class="drawer-link {% if active_module == 'notifications' %}is-active{% endif %}">📢 Notifications</a>
+    <a href="{{ url_for('events.index') }}" class="drawer-link {% if active_module == 'events' %}is-active{% endif %}">🎉 Events</a>
+    <a href="{{ url_for('clubs.index') }}" class="drawer-link {% if active_module == 'clubs' %}is-active{% endif %}">🏛️ Clubs</a>
+    {% if president_club %}
+        <a href="{{ url_for('clubs.manage', slug=president_club.slug) }}" class="drawer-link {% if active_module == 'manage_club' %}is-active{% endif %}">⚙️ Manage Club</a>
+    {% endif %}
+
+    <button type="button" class="menu-group-button" id="drawerNoticesToggle"
+            aria-expanded="false" aria-controls="drawerNoticesSubmenu">
+        <span>📚 Notice Categories</span>
+        <span class="arrow" aria-hidden="true">›</span>
+    </button>
+    <div class="submenu" id="drawerNoticesSubmenu">
+        {% for slug, info in notice_categories.items() %}
+            <a href="{{ url_for('notifications.category', category=slug) }}"
+               class="{% if active_category == slug %}is-active{% endif %}">
+                {{ info.title }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <div class="drawer-section-label">Account</div>
+    {% if current_student %}
+        <a href="{{ url_for('auth.profile') }}" class="drawer-link">👤 My Profile</a>
+        <a href="{{ url_for('auth.logout') }}" class="drawer-link">🚪 Logout</a>
+    {% else %}
+        <a href="{{ url_for('auth.login') }}" class="drawer-link">🔑 Student Login</a>
+        <a href="{{ url_for('auth.register') }}" class="drawer-link">✨ Create Account</a>
+        <a href="{{ url_for('auth.admin_login') }}" class="drawer-link">🔐 Admin Login</a>
+    {% endif %}
+</nav>
+
+{% block hero %}{% endblock %}
+
+<main class="page-main">
+    {{ flash_messages() }}
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <div class="footer-wave-top" aria-hidden="true"></div>
+    <div class="footer-wave-bottom" aria-hidden="true"></div>
+
+    <div class="footer-container">
+        <div class="footer-top-grid">
+            <!-- Column 1: Brand -->
+            <div class="footer-brand-col">
+                <a href="{{ url_for('dashboard.index') }}" class="footer-brand-link">
+                    <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true">
+                        <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 14.18L5 13.36V17c0 2.21 3.13 4 7 4s7-1.79 7-4v-3.64l-7 3.82z"/>
+                    </svg>
+                    <span>CampusHub</span>
+                </a>
+                <p class="footer-brand-sub">NIT Kurukshetra Campus Portal</p>
+                <hr class="footer-brand-divider">
+                <div class="footer-tagline">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Clubs, Events and Community</span>
+                </div>
+            </div>
+
+            <!-- Column 2: Explore -->
+            <div class="footer-nav-col footer-col-bordered">
+                <h4>Explore</h4>
+                <ul>
+                    <li>
+                        <a href="{{ url_for('clubs.index') }}">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                            <span>Clubs</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('events.index') }}">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                            </svg>
+                            <span>Events</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('notifications.index') }}">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                            </svg>
+                            <span>Notifications</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('campus_map.index') }}">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                            </svg>
+                            <span>Campus Map</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Column 3: Resources -->
+            <div class="footer-nav-col">
+                <h4>Resources</h4>
+                <ul>
+                    <li>
+                        <a href="https://nitkkr.ac.in/" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                            </svg>
+                            <span>About</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="mailto:campushub@nitkkr.ac.in">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                            </svg>
+                            <span>Support</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('notifications.category', category='others') }}">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>
+                            </svg>
+                            <span>Privacy Policy</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('notifications.category', category='academic') }}">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                            </svg>
+                            <span>Terms</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Column 4: Campus Line-Art Illustration -->
+            <div class="footer-art-col footer-col-bordered" aria-hidden="true">
+                <svg viewBox="0 0 260 120" width="230" height="106" fill="none" stroke="#b98a8e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="106" x2="248" y2="106"/>
+                    <!-- Left Tree -->
+                    <path d="M40 106V82"/>
+                    <path d="M40 84c-12 0-18-10-14-20 2-6 8-10 14-10s12 4 14 10c4 10-2 20-14 20z" fill="#fdf6f6"/>
+                    <!-- Main Academic Wing -->
+                    <rect x="66" y="54" width="84" height="52"/>
+                    <polygon points="62,54 78,42 152,42 152,54"/>
+                    <rect x="76" y="64" width="9" height="11"/><rect x="92" y="64" width="9" height="11"/>
+                    <rect x="108" y="64" width="9" height="11"/><rect x="128" y="64" width="9" height="11"/>
+                    <rect x="76" y="83" width="9" height="11"/><rect x="92" y="83" width="9" height="11"/>
+                    <rect x="128" y="83" width="9" height="11"/>
+                    <!-- Portico Door -->
+                    <rect x="103" y="84" width="18" height="22"/>
+                    <!-- Clock Tower -->
+                    <rect x="150" y="28" width="28" height="78"/>
+                    <polygon points="146,28 164,12 182,28"/>
+                    <circle cx="164" cy="43" r="6"/><path d="M164 40v3l2 1"/>
+                    <rect x="159" y="58" width="10" height="12"/>
+                    <path d="M158 106V88a6 6 0 0 1 12 0v18"/>
+                    <!-- Right Wing -->
+                    <rect x="178" y="60" width="38" height="46"/>
+                    <rect x="186" y="70" width="8" height="10"/><rect x="200" y="70" width="8" height="10"/>
+                    <rect x="186" y="86" width="8" height="10"/><rect x="200" y="86" width="8" height="10"/>
+                    <!-- Right Tree -->
+                    <path d="M226 106V74"/>
+                    <path d="M226 78c-14 0-21-12-16-26 3-10 9-16 16-16s13 6 16 16c5 14-2 26-16 26z" fill="#fdf6f6"/>
+                </svg>
+            </div>
+        </div>
+
+        <hr class="footer-bottom-divider">
+
+        <div class="footer-bottom-row">
+            <p class="footer-copy">© 2026 CampusHub – NIT Kurukshetra. All rights reserved.</p>
+            <div class="footer-location">
+                <strong>NIT Kurukshetra</strong>
+                <span class="footer-loc-sep" aria-hidden="true"></span>
+                <span class="footer-loc-pin">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+                    </svg>
+                    <span>Kurukshetra, Haryana – 136119</span>
+                </span>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Mobile Bottom App Navigation Bar (visible on mobile browsers <= 768px) -->
+<nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+    <a href="{{ url_for('dashboard.index') }}" class="mobile-nav-item {% if active_module == 'dashboard' %}is-active{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>
+        </svg>
+        <span>Home</span>
+    </a>
+    <a href="{{ url_for('campus_map.index') }}" class="mobile-nav-item {% if active_module == 'campus_map' %}is-active{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+        </svg>
+        <span>Map</span>
+    </a>
+    <a href="{{ url_for('notifications.index') }}" class="mobile-nav-item {% if active_module == 'notifications' %}is-active{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span>Notices</span>
+    </a>
+    <a href="{{ url_for('events.index') }}" class="mobile-nav-item {% if active_module == 'events' %}is-active{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>Events</span>
+    </a>
+    <a href="{{ url_for('clubs.index') }}" class="mobile-nav-item {% if active_module == 'clubs' %}is-active{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+        </svg>
+        <span>Clubs</span>
+    </a>
+    {% if president_club %}
+        <a href="{{ url_for('clubs.manage', slug=president_club.slug) }}" class="mobile-nav-item {% if active_module == 'manage_club' %}is-active{% endif %}">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span>Manage</span>
+        </a>
+    {% endif %}
+</nav>
+
+<script src="{{ url_for('static', filename='js/shell.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

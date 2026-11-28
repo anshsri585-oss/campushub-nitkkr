@@ -1,0 +1,66 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Student Registration{% endblock %}
+
+{% block auth_content %}
+<div class="login-brand-head">
+    <div class="login-brand-row">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true">
+            <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 14.18L5 13.36V17c0 2.21 3.13 4 7 4s7-1.79 7-4v-3.64l-7 3.82z"/>
+        </svg>
+        <span class="login-brand-title" style="font-size: 26px;">CampusHub</span>
+    </div>
+    <p class="login-brand-portal">Student Registration</p>
+    <p class="login-brand-sub">Create your NIT Kurukshetra student account</p>
+</div>
+
+<form method="POST" action="{{ url_for('auth.register') }}">
+    <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input class="form-control" type="text" id="full_name" name="full_name"
+               placeholder="Enter your full name" autocomplete="name" required>
+    </div>
+
+    <div class="form-group">
+        <label for="student_id">College Email</label>
+        <input class="form-control" type="email" id="student_id" name="student_id"
+               placeholder="yourrollno@nitkkr.ac.in" autocomplete="email" required>
+    </div>
+
+    <div class="form-group">
+        <label for="roll_number">Roll Number</label>
+        <input class="form-control" type="text" id="roll_number" name="roll_number"
+               placeholder="Enter your roll number" required>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+            <label for="branch">Branch</label>
+            <select class="form-control" id="branch" name="branch" required>
+                <option value="">Select branch</option>
+                {% for code, label in branches %}
+                    <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="year">Semester</label>
+            <select class="form-control" id="year" name="year" required>
+                <option value="">Select</option>
+                {% for sem in range(1, 9) %}
+                    <option value="{{ sem }}">Semester {{ sem }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary login-submit-btn">Continue</button>
+</form>
+
+<hr class="login-divider">
+
+<div class="auth-footer-links" style="margin-top: 0;">
+    Already have an account? <a href="{{ url_for('auth.login') }}">Sign In</a>
+</div>
+{% endblock %}

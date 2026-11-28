@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}{{ club.name }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav class="club-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('clubs.index', tab=category_tab) }}" class="club-breadcrumb-back">←</a>
+    <a href="{{ url_for('clubs.index') }}">Clubs</a>
+    <span aria-hidden="true">›</span>
+    <a href="{{ url_for('clubs.index', tab=category_tab) }}">{{ category_label }}</a>
+    <span aria-hidden="true">›</span>
+    <strong>{{ club.name }}</strong>
+</nav>
+
+<!-- Public Club Identity Banner -->
+<section class="club-hero-card">
+    <div class="club-hero-left">
+        <div class="club-hero-icon" aria-hidden="true">
+            {% if 'technical' in club.category|lower %}
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/>
+                </svg>
+            {% else %}
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 6.5C2 5.4 2.9 4.5 4 4.5h6c1.1 0 2 .9 2 2v4.2c0 3.3-2.2 6-5 6.8-2.8-.8-5-3.5-5-6.8V6.5z"/>
+                    <path d="M12 8.5h8c1.1 0 2 .9 2 2v3.7c0 3.1-2.1 5.7-5 6.3-1.9-.4-3.5-1.6-4.4-3.3"/>
+                </svg>
+            {% endif %}
+        </div>
+
+        <div>
+            <h1 class="club-hero-name">{{ club.name }}</h1>
+            <div class="club-hero-badges">
+                {% if 'technical' in club.category|lower %}
+                    <span class="club-pill club-pill-tech">{{ club.category }}</span>
+                {% else %}
+                    <span class="club-pill club-pill-cultural">{{ club.category }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="club-hero-desc">
+        <p>{{ club.description }}</p>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+        {% if can_access_dashboard %}
+            <a href="{{ url_for('clubs.dashboard', slug=club.slug) }}" class="btn btn-primary" style="padding: 9px 16px;">
+                Member Dashboard →
+            </a>
+        {% endif %}
+        <button type="button"
+                class="club-bookmark-btn"
+                id="clubBookmarkBtn"
+                data-club-slug="{{ club.slug }}"
+                aria-label="Bookmark {{ club.name }}"
+                aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+        </button>
+    </div>
+</section>
+
+<!-- 2-Tab Public Navigation (Overview, About) -->
+<nav class="club-subtabs" role="tablist" aria-label="{{ club.name }} public sections">
+    <a href="{{ url_for('clubs.detail', slug=club.slug, section='overview') }}"
+       class="club-subtab {% if section == 'overview' %}is-active{% endif %}"
+       role="tab" aria-selected="{{ 'true' if section == 'overview' else 'false' }}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>
+        </svg>
+        <span>Overview</span>
+    </a>
+
+    <a href="{{ url_for('clubs.detail', slug=club.slug, section='about') }}"
+       class="club-subtab {% if section == 'about' %}is-active{% endif %}"
+       role="tab" aria-selected="{{ 'true' if section == 'about' else 'false' }}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+        <span>Contact</span>
+    </a>
+</nav>
+
+{% if section == 'overview' %}
+    <!-- Public Overview Grid: About the Club (Left) + Public Announcements & Upcoming Events (Right) -->
+    <section class="club-public-grid">
+        <!-- Left Card: About the Club -->
+        <div class="dash-panel">
+            <div class="club-panel-head">
+                <h2 class="club-panel-heading">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                    <span>About the Club</span>
+                </h2>
+            </div>
+
+            <p class="club-about-desc">
+                The {{ club.name }} is a student-driven community at NIT Kurukshetra. {{ club.description }}
+            </p>
+
+            <h3 class="club-about-subhead">Our Focus</h3>
+            <div class="club-focus-pills">
+                {% for icon_key, label in about.focus_tags[:3] %}
+                    <span class="club-focus-pill">
+                        <span class="club-focus-dot" aria-hidden="true">✦</span>
+                        <span>{{ label }}</span>
+                    </span>
+                {% endfor %}
+            </div>
+
+            <h3 class="club-about-subhead">Key Activities</h3>
+            <ul class="club-activities-list">
+                {% for activity in about.activities %}
+                    <li>
+                        <span class="club-check-circle" aria-hidden="true">✓</span>
+                        <span>{{ activity }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Right Stack: Public Announcements + Upcoming Events -->
+        <div class="dash-side-stack">
+            <div class="dash-panel">
+                <div class="club-panel-head">
+                    <h2 class="club-panel-heading">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/>
+                            <path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/>
+                        </svg>
+                        <span>Public Announcements</span>
+                    </h2>
+                    <span class="badge badge-success">Everyone</span>
+                </div>
+
+                {% if public_announcements %}
+                    <div class="club-msg-list">
+                        {% for item in public_announcements %}
+                            <article class="club-public-msg-row">
+                                <div class="club-public-msg-left">
+                                    <div class="club-msg-icon-sm" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/>
+                                            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                            <h3>{{ item.title }}</h3>
+                                            {% if item.is_urgent %}<span class="badge badge-brand">Urgent</span>{% endif %}
+                                        </div>
+                                        <p class="club-msg-text" style="margin-bottom: 0;">{{ item.body }}</p>
+                                    </div>
+                                </div>
+                                <span class="club-msg-meta">
+                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                                        <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                                    </svg>
+                                    <span>{{ item.created_at or 'Recent' }}</span>
+                                </span>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p style="font-size: 13.5px; color: var(--muted); padding: 6px 2px;">
+                        No public announcements from {{ club.name }} yet.
+                    </p>
+                {% endif %}
+            </div>
+
+            <div class="dash-panel">
+                <div class="club-panel-head">
+                    <h2 class="club-panel-heading">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        <span>Upcoming Events</span>
+                    </h2>
+                </div>
+
+                <div class="club-events-list">
+                    {% for ev in upcoming_events %}
+                        <a href="{{ ev.registration_url or url_for('events.index') }}"
+                           {% if ev.registration_url %}target="_blank" rel="noopener noreferrer"{% endif %}
+                           class="club-ev-row" style="text-decoration: none; color: inherit;">
+                            <div class="club-ev-datebox" aria-hidden="true">
+                                <span class="club-ev-month">{{ ev.month }}</span>
+                                <strong class="club-ev-day">{{ ev.day }}</strong>
+                            </div>
+                            <div class="club-ev-sep" aria-hidden="true"></div>
+                            <div class="club-ev-body">
+                                <h3>{{ ev.title }}</h3>
+                                <div class="club-ev-tags">
+                                    <span class="club-ev-tag-purple">{{ ev.tag }}</span>
+                                    <span class="club-ev-tag-gold">{{ ev.organizer }}</span>
+                                </div>
+                                <div class="club-ev-meta">
+                                    {% if ev.event_time %}<span>🕒 {{ ev.event_time }}</span>{% endif %}
+                                    {% if ev.venue %}<span>📍 {{ ev.venue }}</span>{% endif %}
+                                </div>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+{% else %}
+    <!-- Public About Tab: Contact Info Only (Office Bearers & Joint Secretaries) -->
+    <section class="club-overview-grid">
+        <div class="dash-panel">
+            <div class="club-panel-head">
+                <h2 class="club-panel-heading">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Club Office Bearers</span>
+                </h2>
+            </div>
+            <div class="bearer-list">
+                {% for person in about.office_bearers %}
+                    <div class="bearer-row">
+                        <span class="bearer-role-pill">{{ person.role }}</span>
+                        <span class="bearer-sep" aria-hidden="true"></span>
+                        <strong class="bearer-name">{{ person.name }}</strong>
+                        <span class="bearer-contact">📞 {{ person.phone }}</span>
+                        <span class="bearer-contact">✉ {{ person.email }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="dash-panel">
+            <div class="club-panel-head">
+                <h2 class="club-panel-heading">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                    </svg>
+                    <span>Joint Secretaries</span>
+                </h2>
+            </div>
+            <div class="bearer-list">
+                {% for person in about.joint_secretaries %}
+                    <div class="bearer-row">
+                        <strong class="bearer-name">{{ person.name }}</strong>
+                        <span class="bearer-contact">📞 {{ person.phone }}</span>
+                        <span class="bearer-sep" aria-hidden="true"></span>
+                        <span class="bearer-contact">✉ {{ person.email }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const btn = document.getElementById("clubBookmarkBtn");
+    if (!btn) return;
+    const slug = btn.dataset.clubSlug;
+    const KEY = "campushub_bookmarked_clubs";
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (_) { saved = []; }
+
+    function sync() {
+        const active = saved.includes(slug);
+        btn.classList.toggle("is-saved", active);
+        btn.setAttribute("aria-pressed", String(active));
+    }
+    sync();
+
+    btn.addEventListener("click", function () {
+        const idx = saved.indexOf(slug);
+        if (idx >= 0) saved.splice(idx, 1);
+        else saved.push(slug);
+        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (_) {}
+        sync();
+    });
+})();
+</script>
+{% endblock %}

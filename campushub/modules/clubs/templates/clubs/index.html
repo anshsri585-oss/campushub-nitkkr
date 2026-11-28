@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_state %}
+
+{% block title %}Clubs{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="clubs-header">
+    <div class="notif-header-bar">
+        <div class="eyebrow" style="margin-bottom: 3px;">Explore Clubs</div>
+        <h1 class="notif-main-title">Student Clubs &amp; Societies</h1>
+    </div>
+    <p class="clubs-subtitle">Discover, join, and stay connected with clubs and societies at NIT Kurukshetra.</p>
+</div>
+
+<!-- 3-Tab Filter Row + Search -->
+<div class="events-toolbar">
+    <div class="events-tabs" role="tablist" aria-label="Club categories">
+        <a href="{{ url_for('clubs.index', tab='my', q=search_query or None) }}"
+           class="events-tab {% if selected_tab == 'my' %}is-active{% endif %}"
+           role="tab" aria-selected="{{ 'true' if selected_tab == 'my' else 'false' }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>My Clubs</span>
+        </a>
+
+        <a href="{{ url_for('clubs.index', tab='cultural', q=search_query or None) }}"
+           class="events-tab {% if selected_tab == 'cultural' %}is-active{% endif %}"
+           role="tab" aria-selected="{{ 'true' if selected_tab == 'cultural' else 'false' }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 6.5C2 5.4 2.9 4.5 4 4.5h6c1.1 0 2 .9 2 2v4.2c0 3.3-2.2 6-5 6.8-2.8-.8-5-3.5-5-6.8V6.5z"/>
+                <path d="M12 8.5h8c1.1 0 2 .9 2 2v3.7c0 3.1-2.1 5.7-5 6.3-1.9-.4-3.5-1.6-4.4-3.3"/>
+                <circle cx="5.5" cy="9" r=".7" fill="currentColor"/><circle cx="8.5" cy="9" r=".7" fill="currentColor"/>
+                <path d="M5.5 12c.8.8 2.2.8 3 0"/>
+            </svg>
+            <span>Cultural Clubs</span>
+        </a>
+
+        <a href="{{ url_for('clubs.index', tab='technical', q=search_query or None) }}"
+           class="events-tab {% if selected_tab == 'technical' %}is-active{% endif %}"
+           role="tab" aria-selected="{{ 'true' if selected_tab == 'technical' else 'false' }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/>
+            </svg>
+            <span>Technical Societies</span>
+        </a>
+    </div>
+
+    <form method="GET" action="{{ url_for('clubs.index') }}" class="events-search-form">
+        <input type="hidden" name="tab" value="{{ selected_tab }}">
+        <label class="events-search-box" for="clubSearchInput">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="search"
+                   id="clubSearchInput"
+                   name="q"
+                   value="{{ search_query }}"
+                   placeholder="Search clubs..."
+                   aria-label="Search clubs"
+                   autocomplete="off">
+        </label>
+    </form>
+</div>
+
+<!-- Active Section Title + Count Pill -->
+<div class="clubs-section-bar">
+    <h2 class="clubs-section-heading">{{ section_label }}</h2>
+    <span class="notif-count-pill">
+        {{ clubs|length }} Club{% if clubs|length != 1 %}s{% endif %}
+    </span>
+</div>
+
+<!-- 3-Column Club Cards Grid -->
+{% if clubs %}
+    <div class="clubs-grid" id="clubsGrid">
+        {% for club in clubs %}
+            <article class="club-card"
+                     data-search="{{ (club.name ~ ' ' ~ club.category ~ ' ' ~ club.description ~ ' ' ~ club.president_name) | lower }}">
+                <div>
+                    <h3 class="club-card-title">{{ club.name }}</h3>
+                    {% if 'technical' in club.category|lower %}
+                        <span class="club-pill club-pill-tech">{{ club.category }}</span>
+                    {% else %}
+                        <span class="club-pill club-pill-cultural">{{ club.category }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="club-card-footer">
+                    {% if selected_tab == 'my' %}
+                        <a href="{{ url_for('clubs.dashboard', slug=club.slug) }}" class="btn btn-primary club-view-btn">
+                            View Club →
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('clubs.detail', slug=club.slug) }}" class="btn btn-primary club-view-btn">
+                            View Club →
+                        </a>
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+
+    <p id="clubsNoMatch" style="display: none; text-align: center; color: var(--muted); margin-top: 24px;">
+        No clubs match your search.
+    </p>
+{% elif selected_tab == 'my' and not current_student and not is_admin %}
+    {{ empty_state(
+        "Sign in to see your clubs",
+        "Log in with your NIT Kurukshetra student account to access your verified clubs and member dashboards.",
+        "Student Login",
+        url_for("auth.login")
+    ) }}
+{% elif selected_tab == 'my' %}
+    {{ empty_state(
+        "No Club Memberships Yet",
+        "You are not yet listed as a verified member of any club. Browse Cultural Clubs or Technical Societies to explore campus communities.",
+        "Browse Cultural Clubs",
+        url_for("clubs.index", tab="cultural")
+    ) }}
+{% else %}
+    {{ empty_state(
+        "No Clubs Found",
+        "No clubs matched your search query.",
+        "Reset Search",
+        url_for("clubs.index", tab=selected_tab)
+    ) }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const input = document.getElementById("clubSearchInput");
+    const cards = document.querySelectorAll("#clubsGrid .club-card");
+    const noMatch = document.getElementById("clubsNoMatch");
+    if (!input || !cards.length) return;
+
+    input.addEventListener("input", function () {
+        const q = input.value.toLowerCase().trim();
+        let visible = 0;
+        cards.forEach(function (card) {
+            const match = (card.dataset.search || "").includes(q);
+            card.style.display = match ? "flex" : "none";
+            if (match) visible++;
+        });
+        if (noMatch) noMatch.style.display = visible === 0 ? "block" : "none";
+    });
+})();
+</script>
+{% endblock %}

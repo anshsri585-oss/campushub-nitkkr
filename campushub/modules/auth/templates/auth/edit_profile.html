@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import page_header %}
+
+{% block title %}Edit Profile{% endblock %}
+
+{% block content %}
+{{ page_header("Student Account", "Edit Your Profile", "Update your academic details, bio, interests, and social links.") }}
+
+<div class="card" style="max-width: 640px;">
+    <form method="POST">
+        <div class="form-group">
+            <label for="full_name">Full Name</label>
+            <input class="form-control" type="text" id="full_name" name="full_name"
+                   value="{{ student.full_name }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="student_id">College Email</label>
+            <input class="form-control" type="email" id="student_id"
+                   value="{{ student.student_id }}" readonly>
+            <p class="form-hint">Your registered college email cannot be changed here.</p>
+        </div>
+
+        <div class="card-grid-2" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+            <div class="form-group">
+                <label for="roll_number">Roll Number</label>
+                <input class="form-control" type="text" id="roll_number" name="roll_number"
+                       value="{{ student.roll_number }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="year">Current Semester</label>
+                <select class="form-control" id="year" name="year" required>
+                    {% for sem in range(1, 9) %}
+                        <option value="{{ sem }}"
+                                {% if student.year == sem|string or student.year == 'Semester ' ~ sem|string %}selected{% endif %}>
+                            Semester {{ sem }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="branch">Branch</label>
+            <select class="form-control" id="branch" name="branch" required>
+                {% set known_codes = branches | map(attribute=0) | list %}
+                {% if student.branch and student.branch not in known_codes %}
+                    <option value="{{ student.branch }}" selected>{{ student.branch }}</option>
+                {% endif %}
+                {% for code, label in branches %}
+                    <option value="{{ code }}" {% if student.branch == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="bio">About Me</label>
+            <textarea class="form-control" id="bio" name="bio" rows="3"
+                      placeholder="e.g., First-year IT student at NIT Kurukshetra. Interested in software development, IoT and building meaningful projects.">{{ student.bio or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="interests">Interests</label>
+            <input class="form-control" type="text" id="interests" name="interests"
+                   value="{{ student.interests or '' }}"
+                   placeholder="e.g., Software Development, IoT, Chess, Cricket">
+            <p class="form-hint">Separate each interest with a comma.</p>
+        </div>
+
+        <div class="card-grid-2" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+            <div class="form-group">
+                <label for="github_url">GitHub URL</label>
+                <input class="form-control" type="text" id="github_url" name="github_url"
+                       value="{{ student.github_url or '' }}"
+                       placeholder="github.com/your-username">
+            </div>
+
+            <div class="form-group">
+                <label for="linkedin_url">LinkedIn URL</label>
+                <input class="form-control" type="text" id="linkedin_url" name="linkedin_url"
+                       value="{{ student.linkedin_url or '' }}"
+                       placeholder="linkedin.com/in/your-profile">
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 22px;">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a href="{{ url_for('auth.profile') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_state %}
+
+{% block title %}Manage {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="manage-club-shell">
+    <!-- Left Sidebar -->
+    <aside class="manage-sidebar" aria-label="Manage club navigation">
+        <div class="manage-sidebar-head">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <div>
+                <h2>Manage Club</h2>
+                <small>{{ club.name }}</small>
+            </div>
+        </div>
+
+        <nav class="manage-nav">
+            {% if 'members' in allowed_panels %}
+            <a href="{{ url_for('clubs.manage', slug=club.slug, panel='members') }}"
+               class="manage-nav-link {% if panel == 'members' %}is-active{% endif %}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/>
+                    <line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+                </svg>
+                <span>Add Members</span>
+            </a>
+            {% endif %}
+
+            {% if 'announcements' in allowed_panels %}
+            <a href="{{ url_for('clubs.manage', slug=club.slug, panel='announcements') }}"
+               class="manage-nav-link {% if panel == 'announcements' %}is-active{% endif %}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/>
+                    <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+                </svg>
+                <span>Announcements</span>
+            </a>
+            {% endif %}
+
+            {% if 'events' in allowed_panels %}
+            <a href="{{ url_for('clubs.manage', slug=club.slug, panel='events') }}"
+               class="manage-nav-link {% if panel == 'events' %}is-active{% endif %}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <span>Events</span>
+            </a>
+            {% endif %}
+
+            {% if 'meetings' in allowed_panels %}
+            <a href="{{ url_for('clubs.manage', slug=club.slug, panel='meetings') }}"
+               class="manage-nav-link {% if panel == 'meetings' %}is-active{% endif %}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/>
+                    <line x1="9" y1="4" x2="9" y2="22"/><line x1="15" y1="4" x2="15" y2="22"/>
+                </svg>
+                <span>Meetings</span>
+            </a>
+            {% endif %}
+        </nav>
+
+        <div class="manage-sidebar-foot">
+            <a href="{{ url_for('clubs.dashboard', slug=club.slug) }}" class="dash-panel-link">
+                ← Open Club View
+            </a>
+        </div>
+    </aside>
+
+    <!-- Right Workspace Content -->
+    <section class="manage-content">
+        {% if panel == 'members' %}
+            <div class="manage-panel-head">
+                <span class="manage-panel-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/>
+                        <line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+                    </svg>
+                </span>
+                <div>
+                    <h1>Add Members</h1>
+                    <p>Add new members to the club using their roll numbers.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('clubs.manage_add_member', slug=club.slug) }}" class="manage-add-row">
+                <input class="form-control"
+                       type="text"
+                       name="identifier"
+                       placeholder="Enter roll number (e.g., 240101001)"
+                       required>
+                <button type="submit" class="btn btn-primary manage-add-btn">+ Add Member</button>
+            </form>
+
+            <hr class="profile-divider" style="margin: 22px 0;">
+
+            <div class="manage-list-bar">
+                <h2 class="manage-list-title">Club Members ({{ members|length }})</h2>
+                <label class="events-search-box" style="max-width: 280px; height: 40px;" for="memberSearchInput">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input type="search" id="memberSearchInput" placeholder="Search by roll number or name">
+                </label>
+            </div>
+
+            {% if members %}
+                <div class="manage-table-wrap">
+                    <table class="manage-table" id="manageMembersTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Roll No.</th>
+                                <th>Role</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in members %}
+                                <tr>
+                                    <td>
+                                        <div class="manage-member-cell">
+                                            <span class="manage-avatar" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                                    <circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.87 3.58-7 8-7s8 3.13 8 7z"/>
+                                                </svg>
+                                            </span>
+                                            <strong>{{ m.full_name }}</strong>
+                                        </div>
+                                    </td>
+                                    <td>{{ m.roll_number }}</td>
+                                    <td>
+                                        {% if m.role == 'president' %}
+                                            <span class="role-badge role-badge-president">President</span>
+                                        {% elif m.role in ('secretary', 'lead') %}
+                                            <span class="role-badge role-badge-secretary">{{ m.role|title }}</span>
+                                        {% else %}
+                                            <span class="role-badge role-badge-member">Member</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: right;">
+                                        {% if m.role != 'president' %}
+                                            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+                                                <form method="POST" action="{{ url_for('clubs.manage_member_role', slug=club.slug) }}" style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
+                                                    <input type="hidden" name="student_id" value="{{ m.student_id }}">
+                                                    {% if m.role != 'secretary' %}
+                                                        <button type="submit" name="action" value="secretary" class="manage-mini-btn" title="Promote to Secretary">Make Secretary</button>
+                                                    {% else %}
+                                                        <button type="submit" name="action" value="member" class="manage-mini-btn" title="Set as Member">Set Member</button>
+                                                    {% endif %}
+                                                    <button type="submit" name="action" value="remove" class="manage-mini-btn manage-mini-danger"
+                                                            onclick="return confirm('Remove {{ m.full_name|e }} from {{ club.name|e }}?');">Remove</button>
+                                                </form>
+
+                                                {% if m.role == 'secretary' %}
+                                                    <form method="POST" action="{{ url_for('clubs.manage_secretary_permissions', slug=club.slug) }}" class="sec-perm-form">
+                                                        <input type="hidden" name="student_id" value="{{ m.student_id }}">
+                                                        <label><input type="checkbox" name="can_schedule_meet" {% if m.can_schedule_meet %}checked{% endif %}> Meet</label>
+                                                        <label><input type="checkbox" name="can_post_events" {% if m.can_post_events %}checked{% endif %}> Events</label>
+                                                        <label><input type="checkbox" name="can_announce_members" {% if m.can_announce_members %}checked{% endif %}> Announcements</label>
+                                                        <button type="submit" class="manage-mini-btn" style="border-color: var(--brand); color: var(--brand);">Save</button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        {% else %}
+                                            <span style="color: var(--muted); font-size: 13px;">•••</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                {{ empty_state("No Club Members Yet", "Enter a registered student's roll number above to add them to " ~ club.name ~ ".") }}
+            {% endif %}
+
+        {% elif panel == 'announcements' %}
+            <div class="manage-panel-head">
+                <span class="manage-panel-icon" aria-hidden="true">📢</span>
+                <div>
+                    <h1>Announcements &amp; Messages</h1>
+                    <p>Choose whether to send a private message to <strong>{{ club.name }} members only</strong> or a <strong>Public Announcement</strong> visible to everyone.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('clubs.manage_create_announcement', slug=club.slug) }}" class="card" style="margin-bottom: 22px;">
+                {% if perms.can_announce_public %}
+                <div class="form-group">
+                    <label>Target Audience *</label>
+                    <div class="audience-radio-group">
+                        <label class="audience-option">
+                            <input type="radio" name="audience" value="members" checked>
+                            <strong>🔒 Club Members Only</strong>
+                        </label>
+                        <label class="audience-option">
+                            <input type="radio" name="audience" value="public">
+                            <strong>🌐 Whole Audience (Public)</strong>
+                        </label>
+                    </div>
+                </div>
+                {% else %}
+                    <input type="hidden" name="audience" value="members">
+                    <div class="role-context-banner" style="margin-bottom: 14px;">
+                        <strong>Secretary Access:</strong> Messages you post here are delivered to <strong>{{ club.name }} members only</strong> (Latest Messages).
+                    </div>
+                {% endif %}
+                <div class="form-group">
+                    <label for="ann_title">Title *</label>
+                    <input class="form-control" type="text" id="ann_title" name="title" placeholder="e.g., Team Selection for Hackathon '26" required>
+                </div>
+                <div class="form-group">
+                    <label for="ann_body">Message *</label>
+                    <textarea class="form-control" id="ann_body" name="body" rows="3" placeholder="Share meeting updates, deadlines, or public announcements..." required></textarea>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <label style="display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; cursor: pointer;">
+                        <input type="checkbox" name="is_urgent"> Mark as Urgent
+                    </label>
+                    <button type="submit" class="btn btn-primary">+ Send Message</button>
+                </div>
+            </form>
+
+            <h2 class="manage-list-title" style="margin-bottom: 12px;">Sent Messages &amp; Announcements ({{ announcements|length }})</h2>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                {% for item in announcements %}
+                    <div class="card" style="padding: 15px 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 200px;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                                <strong>{{ item.title }}</strong>
+                                {% if item.audience == 'public' %}
+                                    <span class="badge badge-success">Public</span>
+                                {% else %}
+                                    <span class="badge">Members Only</span>
+                                {% endif %}
+                                {% if item.is_urgent %}<span class="badge badge-brand">Urgent</span>{% endif %}
+                            </div>
+                            <p style="font-size: 13.5px; color: var(--muted);">{{ item.body }}</p>
+                        </div>
+                        <form method="POST" action="{{ url_for('clubs.manage_delete_announcement', slug=club.slug) }}">
+                            <input type="hidden" name="announcement_id" value="{{ item.id }}">
+                            <button type="submit" class="manage-mini-btn manage-mini-danger">Delete</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
+
+        {% elif panel == 'events' %}
+            <div class="manage-panel-head">
+                <span class="manage-panel-icon" aria-hidden="true">📅</span>
+                <div>
+                    <h1>{% if editing_event %}Edit Event{% else %}Club Events{% endif %}</h1>
+                    <p>{% if editing_event %}Update details or replace the banner image for <strong>{{ editing_event.title }}</strong>.{% else %}Publish, edit, or delete events for {{ club.name }}. Published events appear on the portal Events page.{% endif %}</p>
+                </div>
+            </div>
+
+            {% if editing_event %}
+                <form method="POST"
+                      action="{{ url_for('clubs.manage_edit_event', slug=club.slug, event_id=editing_event.id) }}"
+                      enctype="multipart/form-data"
+                      class="card"
+                      style="margin-bottom: 22px; border-color: var(--brand-border); background: #fffcfc;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <div class="form-group">
+                            <label for="ev_title">Event Title *</label>
+                            <input class="form-control" type="text" id="ev_title" name="title" value="{{ editing_event.title }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ev_cat">Category *</label>
+                            <select class="form-control" id="ev_cat" name="category">
+                                {% for slug_key, info in event_categories.items() %}
+                                    <option value="{{ slug_key }}" {% if editing_event.category == slug_key %}selected{% endif %}>{{ info.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;">
+                        <div class="form-group"><label for="ev_date">Date *</label><input class="form-control" type="text" id="ev_date" name="event_date" value="{{ editing_event.event_date }}" required></div>
+                        <div class="form-group"><label for="ev_time">Time</label><input class="form-control" type="text" id="ev_time" name="event_time" value="{{ editing_event.event_time or '' }}"></div>
+                        <div class="form-group"><label for="ev_venue">Venue *</label><input class="form-control" type="text" id="ev_venue" name="venue" value="{{ editing_event.venue or '' }}" required></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ev_desc">Description *</label>
+                        <textarea class="form-control" id="ev_desc" name="description" rows="2" required>{{ editing_event.description }}</textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+                        <div class="form-group"><label for="ev_reg">Google Form Link</label><input class="form-control" type="url" id="ev_reg" name="registration_url" value="{{ editing_event.registration_url or '' }}"></div>
+                        <div class="form-group"><label for="ev_img">Replace Banner Image (Optional)</label><input class="form-control" type="file" id="ev_img" name="image_file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="submit" class="btn btn-primary">Save Event Changes</button>
+                        <a href="{{ url_for('clubs.manage', slug=club.slug, panel='events') }}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            {% else %}
+                <form method="POST" action="{{ url_for('clubs.manage_create_event', slug=club.slug) }}" enctype="multipart/form-data" class="card" style="margin-bottom: 22px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <div class="form-group">
+                            <label for="ev_title">Event Title *</label>
+                            <input class="form-control" type="text" id="ev_title" name="title" placeholder="e.g., DSA Bootcamp" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ev_cat">Category *</label>
+                            <select class="form-control" id="ev_cat" name="category">
+                                {% for slug_key, info in event_categories.items() %}
+                                    <option value="{{ slug_key }}" {% if slug_key in club.category|lower %}selected{% endif %}>{{ info.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;">
+                        <div class="form-group"><label for="ev_date">Date *</label><input class="form-control" type="text" id="ev_date" name="event_date" placeholder="Dec 14, 2026" required></div>
+                        <div class="form-group"><label for="ev_time">Time</label><input class="form-control" type="text" id="ev_time" name="event_time" placeholder="5:00 PM"></div>
+                        <div class="form-group"><label for="ev_venue">Venue *</label><input class="form-control" type="text" id="ev_venue" name="venue" placeholder="OAT / Seminar Hall" required></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ev_desc">Description *</label>
+                        <textarea class="form-control" id="ev_desc" name="description" rows="2" placeholder="Brief overview of the event..." required></textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+                        <div class="form-group"><label for="ev_reg">Google Form Link</label><input class="form-control" type="url" id="ev_reg" name="registration_url" placeholder="https://forms.gle/..."></div>
+                        <div class="form-group"><label for="ev_img">Banner Image (Optional)</label><input class="form-control" type="file" id="ev_img" name="image_file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">+ Publish Club Event</button>
+                </form>
+            {% endif %}
+
+            <h2 class="manage-list-title" style="margin-bottom: 12px;">Published Club Events ({{ club_events|length }})</h2>
+            {% if club_events %}
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    {% for ev in club_events %}
+                        <div class="card" style="padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <div style="flex: 1; min-width: 190px;">
+                                <strong>{{ ev.title }}</strong>
+                                <div style="font-size: 13px; color: var(--muted);">📅 {{ ev.event_date }}{% if ev.event_time %} · 🕒 {{ ev.event_time }}{% endif %} · 📍 {{ ev.venue }}</div>
+                            </div>
+                            <div style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <a href="{{ url_for('clubs.manage', slug=club.slug, panel='events', edit_event=ev.id) }}" class="manage-mini-btn">Edit</a>
+                                <form method="POST"
+                                      action="{{ url_for('clubs.manage_delete_event', slug=club.slug, event_id=ev.id) }}"
+                                      onsubmit="return confirm('Delete {{ ev.title|e }}? This action cannot be undone.');">
+                                    <button type="submit" class="manage-mini-btn manage-mini-danger">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="font-size: 13.5px; color: var(--muted);">No events published for {{ club.name }} yet.</p>
+            {% endif %}
+
+        {% else %}
+            <div class="manage-panel-head">
+                <span class="manage-panel-icon" aria-hidden="true">🗓️</span>
+                <div>
+                    <h1>Club Meetings</h1>
+                    <p>Schedule upcoming Club Meets. The latest meeting appears in the purple Club Meet bar for members.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('clubs.manage_create_meeting', slug=club.slug) }}" class="card" style="margin-bottom: 22px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                    <div class="form-group"><label>Meeting Title</label><input class="form-control" type="text" name="title" value="Club Meet" required></div>
+                    <div class="form-group"><label>Date *</label><input class="form-control" type="text" name="meeting_date" placeholder="Fri, Dec 5, 2026" required></div>
+                    <div class="form-group"><label>Time *</label><input class="form-control" type="text" name="meeting_time" placeholder="5:00 PM – 6:00 PM" required></div>
+                </div>
+                <div class="form-group"><label>Venue *</label><input class="form-control" type="text" name="venue" placeholder="CS-204 (Programming Lab)" required></div>
+                <div class="form-group"><label>Agenda (Optional)</label><input class="form-control" type="text" name="agenda" placeholder="Topics to discuss..."></div>
+                <button type="submit" class="btn btn-primary">+ Schedule Meeting</button>
+            </form>
+
+            <h2 class="manage-list-title" style="margin-bottom: 12px;">Scheduled Meetings ({{ meetings|length }})</h2>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                {% for m in meetings %}
+                    <div class="card" style="padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                        <div>
+                            <strong>{{ m.title }}</strong>
+                            <div style="font-size: 13px; color: var(--muted);">📅 {{ m.meeting_date }} · 🕒 {{ m.meeting_time }} · 📍 {{ m.venue }}</div>
+                        </div>
+                        <form method="POST" action="{{ url_for('clubs.manage_delete_meeting', slug=club.slug) }}">
+                            <input type="hidden" name="meeting_id" value="{{ m.id }}">
+                            <button type="submit" class="manage-mini-btn manage-mini-danger">Delete</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const input = document.getElementById("memberSearchInput");
+    if (!input) return;
+    input.addEventListener("input", function () {
+        const q = input.value.toLowerCase().trim();
+        document.querySelectorAll("#manageMembersTable tbody tr").forEach(function (row) {
+            row.style.display = row.innerText.toLowerCase().includes(q) ? "" : "none";
+        });
+    });
+})();
+</script>
+{% endblock %}

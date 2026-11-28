@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_state %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Administration</div>
+        <h1 class="page-title">CampusHub Admin Panel</h1>
+        <p class="page-subtitle">Assign Club Presidents and manage verified student accounts.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <span class="result-count">Students: {{ students|length }}</span>
+        <a href="{{ url_for('auth.admin_logout') }}" class="btn btn-primary">Admin Logout ↗</a>
+    </div>
+</div>
+
+<!-- Assign Club President Section -->
+<section style="margin-bottom: 34px;">
+    <div class="clubs-section-bar">
+        <h2 class="clubs-section-heading">Club President Assignment</h2>
+        <span class="notif-count-pill">{{ clubs_list|length }} Clubs</span>
+    </div>
+
+    <div class="dash-panel" style="margin-bottom: 18px;">
+        <form method="POST" action="{{ url_for('auth.admin_assign_president') }}"
+              style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: end;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="assign_club_id">Select Club / Society</label>
+                <select class="form-control" id="assign_club_id" name="club_id" required>
+                    <option value="">Choose club...</option>
+                    {% for club in clubs_list %}
+                        <option value="{{ club.id }}">{{ club.name }} ({{ club.category }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="assign_student_id">Select Registered Student</label>
+                <select class="form-control" id="assign_student_id" name="student_id" required>
+                    <option value="">Choose student...</option>
+                    {% for st in students %}
+                        <option value="{{ st.student_id }}">{{ st.full_name }} ({{ st.student_id }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="height: 44px;">
+                Assign as Club President
+            </button>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Club / Society</th>
+                    <th>Category</th>
+                    <th>Current President</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for club in clubs_list %}
+                    <tr>
+                        <td><strong>{{ club.name }}</strong></td>
+                        <td><span class="club-pill {% if 'technical' in club.category|lower %}club-pill-tech{% else %}club-pill-cultural{% endif %}">{{ club.category }}</span></td>
+                        <td>
+                            {% if club.assigned_student_id %}
+                                <strong>{{ club.president_name }}</strong>
+                                <br><small style="color: var(--muted);">{{ club.assigned_student_id }}</small>
+                            {% else %}
+                                <span style="color: var(--muted);">{{ club.president_name }} (Not linked to account)</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if club.assigned_student_id %}
+                                <form method="POST" action="{{ url_for('auth.admin_revoke_president') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="club_id" value="{{ club.id }}">
+                                    <input type="hidden" name="student_id" value="{{ club.assigned_student_id }}">
+                                    <button type="submit" class="btn btn-danger-soft" style="padding: 6px 12px; font-size: 12.5px;">Revoke</button>
+                                </form>
+                            {% else %}
+                                <span style="font-size: 12.5px; color: var(--muted);">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Registered Students Directory -->
+<section>
+    <div class="clubs-section-bar">
+        <h2 class="clubs-section-heading">Registered Students</h2>
+    </div>
+
+    {% if students %}
+        <div style="margin-bottom: 18px;">
+            <label class="search-bar" style="width: 100%; max-width: 480px;" for="studentSearch">
+                <span style="color: var(--brand);" aria-hidden="true">⌕</span>
+                <input type="search" id="studentSearch" placeholder="Search by student name, email, or roll number...">
+            </label>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="data-table" id="studentsTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>College Email</th>
+                        <th>Roll Number</th>
+                        <th>Branch</th>
+                        <th>Semester</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                        <tr>
+                            <td>{{ student.full_name }}</td>
+                            <td>{{ student.student_id }}</td>
+                            <td>{{ student.roll_number }}</td>
+                            <td>{{ student.branch }}</td>
+                            <td>{{ student.year }}</td>
+                            <td>
+                                <form method="POST"
+                                      action="{{ url_for('auth.admin_delete_user') }}"
+                                      onsubmit="return confirm('Delete {{ student.full_name|e }}? This action cannot be undone.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="student_id" value="{{ student.student_id }}">
+                                    <button type="submit" class="btn btn-danger-soft" style="padding: 6px 12px; font-size: 12.5px;">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p id="noResults" style="display: none; text-align: center; color: var(--muted); margin-top: 20px;">
+            No matching students found.
+        </p>
+    {% else %}
+        {{ empty_state("No Registered Students", "Student accounts will appear here once students complete registration.") }}
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const input = document.getElementById("studentSearch");
+    if (!input) return;
+    input.addEventListener("input", function () {
+        const query = input.value.toLowerCase().trim();
+        const rows = document.querySelectorAll("#studentsTable tbody tr");
+        let visible = 0;
+        rows.forEach(row => {
+            const match = row.innerText.toLowerCase().includes(query);
+            row.style.display = match ? "" : "none";
+            if (match) visible++;
+        });
+        const noRes = document.getElementById("noResults");
+        if (noRes) noRes.style.display = visible === 0 ? "block" : "none";
+    });
+})();
+</script>
+{% endblock %}

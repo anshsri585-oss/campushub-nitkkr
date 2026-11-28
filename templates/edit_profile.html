@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile | CampusHub</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f8eeee, #f3f4f8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 15px;
+        }
+
+        .profile-card {
+            width: 100%;
+            max-width: 520px;
+            background: white;
+            padding: 38px;
+            border-radius: 18px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.09);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            color: #a90f1b;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            color: #252b3b;
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #858585;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #41485a;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #dedfe5;
+            border-radius: 9px;
+            background: white;
+            color: #303544;
+            font-size: 15px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: #a90f1b;
+            box-shadow: 0 0 0 3px rgba(169, 15, 27, 0.09);
+        }
+
+        input[readonly] {
+            background: #f3f4f6;
+            color: #777;
+            cursor: not-allowed;
+        }
+
+        .hint {
+            color: #999;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 8px;
+            background: #a90f1b;
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .save-btn:hover {
+            background: #850b15;
+            transform: translateY(-1px);
+        }
+
+        .cancel-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #a90f1b;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .cancel-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            .profile-card {
+                padding: 27px 22px;
+            }
+
+            h2 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="profile-card">
+
+        <div class="header">
+            <div class="logo">CAMPUSHUB</div>
+            <h2>Edit Your Profile</h2>
+            <p class="subtitle">Keep your student information up to date</p>
+        </div>
+
+        <form method="POST">
+
+            <div class="form-group">
+                <label for="full_name">Full Name</label>
+                <input
+                    type="text"
+                    id="full_name"
+                    name="full_name"
+                    value="{{ student.full_name }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="student_id">College Email</label>
+                <input
+                    type="email"
+                    id="student_id"
+                    value="{{ student.student_id }}"
+                    readonly
+                >
+                <p class="hint">Your registered college email cannot be changed here.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="roll_number">Roll Number</label>
+                <input
+                    type="text"
+                    id="roll_number"
+                    name="roll_number"
+                    value="{{ student.roll_number }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="branch">Branch</label>
+                <input
+                    type="text"
+                    id="branch"
+                    name="branch"
+                    value="{{ student.branch }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="year">Current Semester</label>
+
+                <select id="year" name="year" required>
+
+                    <option value="" disabled
+                        {% if not student.year or student.year not in [
+                            '1', '2', '3', '4',
+                            '5', '6', '7', '8',
+                            'Semester 1', 'Semester 2',
+                            'Semester 3', 'Semester 4',
+                            'Semester 5', 'Semester 6',
+                            'Semester 7', 'Semester 8'
+                        ] %}selected{% endif %}>
+                        Select your semester
+                    </option>
+
+                    {% for sem in range(1, 9) %}
+                        <option
+                            value="{{ sem }}"
+                            {% if student.year == sem|string
+                               or student.year == "Semester " ~ sem|string %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ sem }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+
+                <p class="hint">Select your current semester (1 to 8).</p>
+            </div>
+
+            <button type="submit" class="save-btn">
+                Save Changes
+            </button>
+
+        </form>
+
+        <a href="{{ url_for('profile') }}" class="cancel-link">
+            ← Back to Profile
+        </a>
+
+    </div>
+
+</body>
+</html>

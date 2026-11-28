@@ -1,0 +1,387 @@
+"""Service layer for CampusHub Events module."""
+
+import math
+from pathlib import Path
+import uuid
+
+from flask import current_app
+from werkzeug.utils import secure_filename
+
+from campushub.core.db import get_db
+
+EVENT_CATEGORIES = {
+    "cultural": {
+        "label": "Cultural Clubs",
+        "icon": "cultural",
+    },
+    "technical": {
+        "label": "Technical Societies",
+        "icon": "technical",
+    },
+    "other": {
+        "label": "Other Events",
+        "icon": "other",
+    },
+}
+
+# Starter placeholder events shown per category when no real events exist in SQLite yet
+PLACEHOLDER_EVENTS = [
+    {
+        "id": 101,
+        "title": "Open Mic Night",
+        "category": "cultural",
+        "event_date": "Dec 10, 2026",
+        "event_time": "6:30 PM",
+        "venue": "Seminar Hall",
+        "description": "A stage for music, poetry and more.",
+        "short_subtitle": "Music Club",
+        "image_url": "",
+        "thumb_theme": "culture",
+        "registration_url": "https://forms.google.com",
+        "organizer": "Music Club",
+        "is_placeholder": True,
+    },
+    {
+        "id": 102,
+        "title": "Nritya – The Dance Showcase",
+        "category": "cultural",
+        "event_date": "Dec 14, 2026",
+        "event_time": "5:30 PM",
+        "venue": "OAT",
+        "description": "An evening of dance, talent and culture.",
+        "short_subtitle": "Dance Club",
+        "image_url": "",
+        "thumb_theme": "dance",
+        "registration_url": "https://forms.google.com",
+        "organizer": "Dance Club",
+        "is_placeholder": True,
+    },
+    {
+        "id": 103,
+        "title": "Rangotsav '26",
+        "category": "cultural",
+        "event_date": "Dec 20, 2026",
+        "event_time": "4:00 PM",
+        "venue": "Main Ground",
+        "description": "The annual cultural fest of NIT Kurukshetra.",
+        "short_subtitle": "Cultural Committee",
+        "image_url": "",
+        "thumb_theme": "fest",
+        "registration_url": "https://forms.google.com",
+        "organizer": "Cultural Committee",
+        "is_placeholder": True,
+    },
+    {
+        "id": 201,
+        "title": "TechFusion '26 Hackathon",
+        "category": "technical",
+        "event_date": "Dec 5, 2026",
+        "event_time": "5:00 PM",
+        "venue": "L Block, LH-1",
+        "description": "24-hour coding sprint, product building, and live demo judging.",
+        "short_subtitle": "Annual Tech Fest by Coding Club",
+        "image_url": "",
+        "thumb_theme": "tech",
+        "registration_url": "https://forms.google.com",
+        "organizer": "Technobyte",
+        "is_placeholder": True,
+    },
+    {
+        "id": 202,
+        "title": "Autonomous Bot Workshop",
+        "category": "technical",
+        "event_date": "Dec 12, 2026",
+        "event_time": "4:30 PM",
+        "venue": "Robotics Lab",
+        "description": "Hands-on microcontroller, sensors, and line-follower workshop.",
+        "short_subtitle": "Embedded Systems & Robotics Club",
+        "image_url": "",
+        "thumb_theme": "tech",
+        "registration_url": "https://forms.google.com",
+        "organizer": "Robotics Club",
+        "is_placeholder": True,
+    },
+    {
+        "id": 203,
+        "title": "Cloud & DevOps Bootcamp",
+        "category": "technical",
+        "event_date": "Dec 18, 2026",
+        "event_time": "5:00 PM",
+        "venue": "CCN Seminar Room",
+        "description": "Deploy scalable full-stack apps with containers and CI/CD.",
+        "short_subtitle": "Computer Engineering Society",
+        "image_url": "",
+        "thumb_theme": "tech",
+        "registration_url": "https://forms.google.com",
+        "organizer": "CES Society",
+        "is_placeholder": True,
+    },
+    {
+        "id": 301,
+        "title": "Inter-Branch Cricket Tournament",
+        "category": "other",
+        "event_date": "Dec 8, 2026",
+        "event_time": "3:30 PM",
+        "venue": "NIT Sports Ground",
+        "description": "League matches across all engineering branches at the main ground.",
+        "short_subtitle": "Organized by Sports Club",
+        "image_url": "",
+        "thumb_theme": "sports",
+        "registration_url": "https://forms.google.com",
+        "organizer": "Sports Club",
+        "is_placeholder": True,
+    },
+    {
+        "id": 302,
+        "title": "Alumni Career & Startup Fireside",
+        "category": "other",
+        "event_date": "Dec 16, 2026",
+        "event_time": "5:00 PM",
+        "venue": "Jubilee Hall",
+        "description": "Interactive Q&A with NIT Kurukshetra alumni founders and engineers.",
+        "short_subtitle": "Alumni Cell",
+        "image_url": "",
+        "thumb_theme": "other",
+        "registration_url": "https://forms.google.com",
+        "organizer": "Alumni Cell",
+        "is_placeholder": True,
+    },
+]
+
+
+def get_event_categories():
+    """Return the supported event category tabs."""
+    return EVENT_CATEGORIES
+
+
+def _normalize_event_row(row):
+    """Attach default display fields to a database event row."""
+    item = dict(row)
+    category = item.get("category") or "other"
+    if category == "cultural":
+        item["thumb_theme"] = "culture"
+    elif category == "technical":
+        item["thumb_theme"] = "tech"
+    else:
+        item["thumb_theme"] = "sports"
+    item["short_subtitle"] = item.get("organizer") or "Campus Event"
+    item["is_placeholder"] = False
+    return item
+
+
+def get_public_events(limit=None, category=None, query=""):
+    """Return public campus events, optionally filtered by category and search query."""
+    with get_db() as conn:
+        if category and category in EVENT_CATEGORIES:
+            rows = conn.execute(
+                """
+                SELECT id, title, category, event_date, event_time, venue,
+                       description, image_url, registration_url, organizer, club_id, created_by
+                FROM events
+                WHERE is_exclusive = 0 AND category = ?
+                ORDER BY id DESC
+                """,
+                (category,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT id, title, category, event_date, event_time, venue,
+                       description, image_url, registration_url, organizer, club_id, created_by
+                FROM events
+                WHERE is_exclusive = 0
+                ORDER BY id DESC
+                """
+            ).fetchall()
+
+    if rows:
+        events = [_normalize_event_row(row) for row in rows]
+    else:
+        events = [
+            dict(ev)
+            for ev in PLACEHOLDER_EVENTS
+            if not category or category not in EVENT_CATEGORIES or ev["category"] == category
+        ]
+
+    if query:
+        q = query.strip().lower()
+        events = [
+            ev for ev in events
+            if q in ev["title"].lower()
+            or q in ev["description"].lower()
+            or q in ev["organizer"].lower()
+            or q in (ev.get("venue") or "").lower()
+        ]
+
+    return events[:limit] if limit else events
+
+
+def get_paginated_events(category="cultural", query="", page=1, per_page=6):
+    """Return paginated events and pagination metadata for the Events view."""
+    all_events = get_public_events(category=category, query=query)
+    total = len(all_events)
+    total_pages = max(1, math.ceil(total / per_page))
+    current_page = max(1, min(page, total_pages))
+    start = (current_page - 1) * per_page
+    end = start + per_page
+
+    return {
+        "events": all_events[start:end],
+        "total": total,
+        "page": current_page,
+        "total_pages": total_pages,
+    }
+
+
+def save_event_image(file_storage):
+    """Validate and save an uploaded event image; return its static URL path or ''."""
+    if not file_storage or not file_storage.filename:
+        return ""
+
+    filename = secure_filename(file_storage.filename)
+    if "." not in filename:
+        raise ValueError("Uploaded image must have a valid file extension.")
+
+    ext = filename.rsplit(".", 1)[1].lower()
+    allowed = current_app.config.get("ALLOWED_IMAGE_EXTENSIONS", {"png", "jpg", "jpeg", "webp", "gif"})
+    if ext not in allowed:
+        raise ValueError("Unsupported image format. Please upload PNG, JPG, WEBP, or GIF.")
+
+    upload_dir = Path(current_app.config["EVENT_UPLOAD_FOLDER"])
+    upload_dir.mkdir(parents=True, exist_ok=True)
+
+    unique_name = f"{uuid.uuid4().hex[:12]}_{filename}"
+    destination = upload_dir / unique_name
+    file_storage.save(str(destination))
+    return f"uploads/events/{unique_name}"
+
+
+def create_event(
+    *,
+    title,
+    category,
+    event_date,
+    venue,
+    description,
+    organizer,
+    registration_url="",
+    event_time="",
+    image_url="",
+    club_id=None,
+    is_exclusive=0,
+    created_by="",
+):
+    """Insert a new event record into SQLite and return its ID."""
+    if category not in EVENT_CATEGORIES:
+        category = "other"
+
+    with get_db() as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO events (
+                title, category, event_date, event_time, venue, description,
+                image_url, registration_url, organizer, club_id, is_exclusive, created_by
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                title,
+                category,
+                event_date,
+                event_time,
+                venue,
+                description,
+                image_url,
+                registration_url,
+                organizer,
+                club_id,
+                is_exclusive,
+                created_by,
+            ),
+        )
+        conn.commit()
+        return cursor.lastrowid
+
+
+def get_event_by_id(event_id):
+    """Fetch a single event record by ID, or None."""
+    with get_db() as conn:
+        row = conn.execute(
+            """
+            SELECT id, title, category, event_date, event_time, venue,
+                   description, image_url, registration_url, organizer, club_id,
+                   is_exclusive, created_by
+            FROM events
+            WHERE id = ?
+            """,
+            (event_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def update_event(
+    event_id,
+    *,
+    title,
+    category,
+    event_date,
+    event_time="",
+    venue="",
+    description="",
+    registration_url="",
+    image_url=None,
+):
+    """Update an existing event record. Keeps existing image_url when image_url is None."""
+    if category not in EVENT_CATEGORIES:
+        category = "other"
+
+    with get_db() as conn:
+        if image_url is not None:
+            conn.execute(
+                """
+                UPDATE events
+                SET title = ?, category = ?, event_date = ?, event_time = ?,
+                    venue = ?, description = ?, registration_url = ?, image_url = ?
+                WHERE id = ?
+                """,
+                (title, category, event_date, event_time, venue, description, registration_url, image_url, event_id),
+            )
+        else:
+            conn.execute(
+                """
+                UPDATE events
+                SET title = ?, category = ?, event_date = ?, event_time = ?,
+                    venue = ?, description = ?, registration_url = ?
+                WHERE id = ?
+                """,
+                (title, category, event_date, event_time, venue, description, registration_url, event_id),
+            )
+        conn.commit()
+
+
+def delete_event(event_id):
+    """Delete a stored event by ID."""
+    with get_db() as conn:
+        conn.execute("DELETE FROM events WHERE id = ?", (event_id,))
+        conn.commit()
+
+
+def can_post_events(student_id, is_admin):
+    """Allow admins or authenticated club members to upload campus events."""
+    if is_admin:
+        return True
+    if not student_id:
+        return False
+
+    with get_db() as conn:
+        # Once clubs & memberships are populated, restrict to verified club members.
+        # While no club memberships exist yet, any logged-in student can test posting.
+        total_memberships = conn.execute("SELECT COUNT(*) FROM club_memberships").fetchone()[0]
+        if total_memberships == 0:
+            return True
+
+        row = conn.execute(
+            "SELECT 1 FROM club_memberships WHERE student_id = ? AND verified = 1 LIMIT 1",
+            (student_id,),
+        ).fetchone()
+        return row is not None

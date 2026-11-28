@@ -1,0 +1,20 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Verify Email{% endblock %}
+
+{% block auth_content %}
+<h2>Verify Your Email</h2>
+<p class="subtitle">We have sent a 6-digit verification code to your NIT Kurukshetra email address.</p>
+
+<form method="POST">
+    <div class="form-group">
+        <label for="otp">Enter 6-digit OTP</label>
+        <input class="form-control" type="text" id="otp" name="otp"
+               placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+               inputmode="numeric" autocomplete="one-time-code"
+               style="text-align: center; font-size: 20px; letter-spacing: 6px;" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Verify OTP</button>
+</form>
+{% endblock %}

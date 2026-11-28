@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import page_header %}
+
+{% block title %}Campus Map{% endblock %}
+
+{% block extra_css %}
+<style>
+.map-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.filter-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 650;
+    text-transform: capitalize;
+    transition: all 0.18s ease;
+}
+.filter-pill:hover,
+.filter-pill.is-active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+}
+.map-shell {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-md);
+}
+.map-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 4px 14px;
+    flex-wrap: wrap;
+}
+.map-controls {
+    display: flex;
+    gap: 7px;
+}
+.map-controls button {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 8px;
+    width: 36px;
+    height: 34px;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--ink);
+}
+.map-controls button:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+}
+.map-viewport {
+    position: relative;
+    overflow: hidden;
+    border-radius: 13px;
+    background: #f7f3e8;
+    line-height: 0;
+    touch-action: pan-y;
+}
+.map-inner {
+    position: relative;
+    width: 100%;
+    transform-origin: center center;
+    transition: transform 0.25s ease;
+}
+.map-inner img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+.pin {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    transform: translate(-50%, -100%);
+    z-index: 2;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    line-height: 1;
+}
+.pin-mark {
+    width: 31px;
+    height: 31px;
+    display: grid;
+    place-items: center;
+    border-radius: 50% 50% 50% 4px;
+    transform: rotate(-45deg);
+    background: var(--brand-mid);
+    border: 3px solid #fff;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.34);
+    color: #fff;
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+.pin-mark i {
+    font-style: normal;
+    transform: rotate(45deg);
+    font-size: 12px;
+    font-weight: 900;
+}
+.pin:hover,
+.pin:focus-visible,
+.pin.is-active {
+    z-index: 10;
+}
+.pin:hover .pin-mark,
+.pin:focus-visible .pin-mark,
+.pin.is-active .pin-mark {
+    background: #16875a;
+    transform: rotate(-45deg) scale(1.13);
+}
+.tooltip {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 12px);
+    transform: translate(-50%, 5px);
+    width: 235px;
+    padding: 13px 14px;
+    background: #202330;
+    color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    line-height: 1.4;
+    text-align: left;
+    pointer-events: none;
+}
+.tooltip::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 7px);
+    top: 100%;
+    border: 7px solid transparent;
+    border-top-color: #202330;
+}
+.pin:hover .tooltip,
+.pin:focus-visible .tooltip,
+.pin.is-active .tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+.tooltip b { display: block; font-size: 13px; margin-bottom: 4px; }
+.tooltip .status {
+    display: inline-block;
+    color: #9df0c6;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 5px;
+}
+.tooltip p { margin: 0; color: #e2e5ec; font-size: 11.5px; }
+.tooltip small { display: block; color: #bfc5d2; margin-top: 7px; font-size: 10.5px; }
+.activity-list {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+}
+.activity-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    cursor: pointer;
+}
+.card-pin {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 10px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+}
+.activity-card h3 { font-size: 14px; margin-bottom: 3px; }
+.activity-card p { font-size: 12.5px; color: var(--muted); }
+.activity-card small { display: block; color: #a15a1b; font-size: 11px; margin-top: 6px; font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+{{ page_header(
+    "Explore NIT Kurukshetra",
+    "Interactive Campus Map",
+    "Hover or tap a location pin to inspect campus buildings, departments, event venues, and facilities."
+) }}
+
+<div class="map-filter-bar" role="navigation" aria-label="Filter campus locations">
+    {% for k in kinds %}
+        <a href="{{ url_for('campus_map.index', kind=k) }}"
+           class="filter-pill {% if selected_kind == k %}is-active{% endif %}">
+            {{ k }}
+        </a>
+    {% endfor %}
+</div>
+
+<section class="map-shell" aria-label="Campus map and location pins">
+    <div class="map-toolbar">
+        <div>
+            <strong>NIT Kurukshetra Campus</strong><br>
+            <small style="color: var(--muted);">Showing {{ campus_activities|length }} marked location{% if campus_activities|length != 1 %}s{% endif %}</small>
+        </div>
+        <div class="map-controls">
+            <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+            <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+            <button type="button" id="resetZoom" aria-label="Reset zoom">↺</button>
+        </div>
+    </div>
+
+    <div class="map-viewport" id="mapViewport">
+        <div class="map-inner" id="mapInner">
+            <img src="{{ url_for('static', filename='images/map.jpeg') }}"
+                 alt="Illustrated map of NIT Kurukshetra campus showing academic buildings, library, hostels, sports ground, and facilities">
+            {% for activity in campus_activities %}
+                <button class="pin"
+                        type="button"
+                        data-pin-id="{{ activity.id }}"
+                        style="--x:{{ activity.x }}%;--y:{{ activity.y }}%"
+                        aria-label="{{ activity.name }}: {{ activity.title }}">
+                    <span class="pin-mark"><i>•</i></span>
+                    <span class="tooltip" role="tooltip">
+                        <span class="status">{{ activity.status }}</span>
+                        <b>{{ activity.name }}</b>
+                        <p>{{ activity.title }} — {{ activity.description }}</p>
+                        <small>{{ activity.time }}</small>
+                    </span>
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="activity-list" aria-label="Campus location directory">
+    {% for activity in campus_activities %}
+        <article class="card card-interactive activity-card" data-focus-pin="{{ activity.id }}">
+            <div class="card-pin">⌖</div>
+            <div>
+                <h3>{{ activity.name }}</h3>
+                <p>{{ activity.title }}</p>
+                <small>{{ activity.status }} · {{ activity.time }}</small>
+            </div>
+        </article>
+    {% endfor %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const inner = document.getElementById("mapInner");
+    let zoom = 1;
+    function applyZoom() {
+        inner.style.transform = "scale(" + zoom + ")";
+    }
+    document.getElementById("zoomIn").addEventListener("click", () => { zoom = Math.min(zoom + 0.15, 2.2); applyZoom(); });
+    document.getElementById("zoomOut").addEventListener("click", () => { zoom = Math.max(zoom - 0.15, 1); applyZoom(); });
+    document.getElementById("resetZoom").addEventListener("click", () => { zoom = 1; applyZoom(); });
+
+    function activatePin(pin) {
+        const wasActive = pin.classList.contains("is-active");
+        document.querySelectorAll(".pin.is-active").forEach(p => p.classList.remove("is-active"));
+        if (!wasActive) pin.classList.add("is-active");
+    }
+
+    document.querySelectorAll(".pin").forEach(pin => {
+        pin.addEventListener("click", (e) => {
+            e.stopPropagation();
+            activatePin(pin);
+        });
+        pin.addEventListener("keydown", e => {
+            if (e.key === "Escape") pin.classList.remove("is-active");
+        });
+    });
+
+    document.querySelectorAll("[data-focus-pin]").forEach(card => {
+        card.addEventListener("click", () => {
+            const target = document.querySelector('.pin[data-pin-id="' + card.dataset.focusPin + '"]');
+            if (target) {
+                activatePin(target);
+                document.getElementById("mapViewport").scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+        });
+    });
+
+    document.addEventListener("click", e => {
+        if (!e.target.closest(".pin") && !e.target.closest("[data-focus-pin]")) {
+            document.querySelectorAll(".pin.is-active").forEach(p => p.classList.remove("is-active"));
+        }
+    });
+})();
+</script>
+{% endblock %}

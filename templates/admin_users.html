@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusHub | Admin Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            background: #f1f4f9;
+            color: #26344a;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: white;
+            padding: 28px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.07);
+        }
+
+        h2 {
+            color: #a90f1b;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .stats {
+            background: #fff1f2;
+            border-left: 5px solid #a90f1b;
+            padding: 15px 20px;
+            border-radius: 8px;
+            min-width: 190px;
+        }
+
+        .stats small {
+            display: block;
+            color: #777;
+            margin-bottom: 5px;
+        }
+
+        .stats strong {
+            font-size: 25px;
+            color: #a90f1b;
+        }
+
+        .logout {
+            background: #a90f1b;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .logout:hover {
+            background: #800b14;
+        }
+
+        .search-box {
+            margin: 22px 0;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #d5dbe5;
+            border-radius: 9px;
+            font-size: 15px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .search-box input:focus {
+            border-color: #a90f1b;
+            box-shadow: 0 0 0 3px rgba(169,15,27,0.1);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 9px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #e8eaf0;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #a90f1b;
+            color: white;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            transition: 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #fff7f7;
+        }
+
+        .delete-btn {
+            background: #fff0f0;
+            color: #c62828;
+            border: 1px solid #f3c5c5;
+            padding: 9px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: #c62828;
+            color: white;
+        }
+
+        .message {
+            text-align: center;
+            color: #168044;
+            background: #eaf8ef;
+            padding: 12px;
+            border-radius: 7px;
+            margin: 15px 0;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #777;
+        }
+
+        .no-results {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 17px;
+            }
+
+            .top-bar {
+                align-items: stretch;
+            }
+
+            .stats, .logout {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>CampusHub Admin Dashboard</h2>
+    <p class="subtitle">Registered Student Management</p>
+
+    <div class="top-bar">
+        <div class="stats">
+            <small>Total Registered Students</small>
+            <strong>{{ students|length }}</strong>
+        </div>
+
+        <a class="logout" href="{{ url_for('admin_logout') }}">
+            Logout ↗
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <p class="message">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if students %}
+
+    <div class="search-box">
+        <input
+            type="text"
+            id="studentSearch"
+            placeholder="🔍 Search by student name, email or roll number..."
+            onkeyup="searchStudents()"
+        >
+    </div>
+
+    <div class="table-wrapper">
+        <table id="studentsTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>College Email</th>
+                    <th>Roll Number</th>
+                    <th>Branch</th>
+                    <th>Year</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>{{ student.full_name }}</td>
+                    <td>{{ student.student_id }}</td>
+                    <td>{{ student.roll_number }}</td>
+                    <td>{{ student.branch }}</td>
+                    <td>{{ student.year }}</td>
+
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('admin_delete_user') }}"
+                              onsubmit="return confirmDelete('{{ student.full_name|e }}');">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token }}">
+
+                            <input type="hidden"
+                                   name="student_id"
+                                   value="{{ student.student_id }}">
+
+                            <button type="submit" class="delete-btn">
+                                Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p class="no-results" id="noResults">
+        No matching students found.
+    </p>
+
+    {% else %}
+        <p class="empty">No registered students found.</p>
+    {% endif %}
+
+</div>
+
+<script>
+    function searchStudents() {
+        const searchValue = document
+            .getElementById("studentSearch")
+            .value.toLowerCase();
+
+        const rows = document.querySelectorAll("#studentsTable tbody tr");
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+
+            if (text.includes(searchValue)) {
+                row.style.display = "";
+                visibleCount++;
+            } else {
+                row.style.display = "none";
+            }
+        });
+
+        document.getElementById("noResults").style.display =
+            visibleCount === 0 ? "block" : "none";
+    }
+
+    function confirmDelete(studentName) {
+        return confirm(
+            "Are you sure you want to delete " +
+            studentName +
+            "?\n\nThis action cannot be undone."
+        );
+    }
+</script>
+
+</body>
+</html>

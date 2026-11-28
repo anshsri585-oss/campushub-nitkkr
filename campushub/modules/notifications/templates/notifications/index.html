@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import page_header, notice_card %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+{{ page_header(
+    "Official NIT Kurukshetra Feed",
+    "Campus Notifications",
+    "Browse notices automatically fetched and categorized from the official NIT Kurukshetra website."
+) }}
+
+<section style="margin-bottom: 36px;">
+    <h2 class="section-title" style="margin-bottom: 18px;">Notification Categories</h2>
+    <div class="card-grid">
+        {% for slug, info in categories.items() %}
+            <a href="{{ url_for('notifications.category', category=slug) }}"
+               class="card card-accent card-interactive"
+               style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px;">
+                <span class="badge badge-brand" style="align-self: flex-start;">Category</span>
+                <h3 style="font-size: 17px; color: var(--ink);">{{ info.title }}</h3>
+                <p style="font-size: 13.5px; color: var(--muted);">{{ info.description }}</p>
+                <span style="margin-top: auto; padding-top: 10px; font-size: 13px; font-weight: 700; color: var(--brand);">
+                    View Notices →
+                </span>
+            </a>
+        {% endfor %}
+    </div>
+</section>
+
+{% if latest_notices %}
+<section>
+    <h2 class="section-title" style="margin-bottom: 18px;">Latest Updates Across All Categories</h2>
+    <div class="card-grid">
+        {% for notice in latest_notices %}
+            {{ notice_card(notice) }}
+        {% endfor %}
+    </div>
+</section>
+{% else %}
+<div class="empty-state">
+    <h3>Syncing Latest Notices in Background</h3>
+    <p>Select any category above to view live notices fetched directly from NIT Kurukshetra.</p>
+</div>
+{% endif %}
+{% endblock %}
