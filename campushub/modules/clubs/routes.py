@@ -260,10 +260,14 @@ def verify_member(slug):
     if not perms["can_manage_members"]:
         abort(403)
 
-    member_email = request.form.get("student_email", "").strip()
+    member_identifier = (
+        request.form.get("roll_number") or request.form.get("student_email") or ""
+    ).strip()
     role = request.form.get("role", "member").strip().lower()
+    if role not in ("member", "secretary"):
+        role = "member"
 
-    ok, message = service.add_verified_member(club["id"], member_email, role=role)
+    ok, message = service.add_verified_member(club["id"], member_identifier, role=role)
     flash(message, "success" if ok else "error")
     return redirect(url_for("clubs.dashboard", slug=slug, section="members"))
 
@@ -343,6 +347,8 @@ def manage_add_member(slug):
 
     identifier = request.form.get("identifier", "").strip()
     role = request.form.get("role", "member").strip().lower()
+    if role not in ("member", "secretary"):
+        role = "member"
     ok, msg = service.add_verified_member(club["id"], identifier, role=role)
     flash(msg, "success" if ok else "error")
     return redirect(url_for("clubs.manage", slug=slug, panel="members"))
