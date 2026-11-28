@@ -4,7 +4,6 @@
 
 ### Live Portal
 **[Open CampusHub Portal →](https://campushub-nitkkr.onrender.com)**  
-*(Replace the URL above with your exact Render link if different.)*
 
 ---
 
