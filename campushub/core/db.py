@@ -179,6 +179,16 @@ def _init_postgres(database_url):
             """)
 
             cur.execute("""
+                CREATE TABLE IF NOT EXISTS password_reset_otps (
+                    student_id TEXT PRIMARY KEY,
+                    otp TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    request_count INTEGER NOT NULL DEFAULT 1,
+                    locked_until TEXT DEFAULT ''
+                )
+            """)
+
+            cur.execute("""
                 CREATE TABLE IF NOT EXISTS admins (
                     email TEXT PRIMARY KEY,
                     full_name TEXT NOT NULL,
@@ -337,6 +347,16 @@ def init_db(db_path, database_url=""):
             year TEXT NOT NULL,
             otp TEXT NOT NULL,
             expires_at TEXT NOT NULL
+        )
+    """)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS password_reset_otps (
+            student_id TEXT PRIMARY KEY,
+            otp TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            request_count INTEGER NOT NULL DEFAULT 1,
+            locked_until TEXT DEFAULT ''
         )
     """)
 

@@ -30,7 +30,12 @@
     </div>
 
     <div class="form-group">
-        <label for="loginPassword">Password</label>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <label for="loginPassword" style="margin-bottom: 0;">Password</label>
+            <a href="{{ url_for('auth.forgot_password') }}" style="font-size: 12.5px; font-weight: 700; color: var(--brand); text-decoration: none;">
+                Forgot Password?
+            </a>
+        </div>
         <div class="password-wrapper">
             <input class="form-control"
                    type="password"

@@ -286,6 +286,193 @@ def logout():
     return redirect(url_for("dashboard.index"))
 
 
+def _issue_password_reset_otp(student_id):
+    """Generate and email a password-reset OTP with a strict 3-request / 10-minute cooldown.
+
+    Returns (ok: bool, message: str).
+    """
+    now = datetime.now()
+    with get_db() as conn:
+        student = conn.execute(
+            "SELECT student_id FROM students WHERE student_id = ?",
+            (student_id,),
+        ).fetchone()
+        if not student:
+            return False, "No registered student account found for this college email."
+
+        record = conn.execute(
+            "SELECT request_count, locked_until FROM password_reset_otps WHERE student_id = ?",
+            (student_id,),
+        ).fetchone()
+
+        request_count = 0
+        if record:
+            locked_str = (record["locked_until"] or "").strip()
+            if locked_str:
+                try:
+                    locked_dt = datetime.fromisoformat(locked_str)
+                    if now < locked_dt:
+                        remaining_secs = int((locked_dt - now).total_seconds())
+                        remaining_mins = max(1, (remaining_secs + 59) // 60)
+                        return (
+                            False,
+                            f"Too many OTP requests. Please wait {remaining_mins} minute(s) before requesting another OTP.",
+                        )
+                    request_count = 0
+                except ValueError:
+                    request_count = int(record["request_count"] or 0)
+            else:
+                request_count = int(record["request_count"] or 0)
+
+        if request_count >= 3:
+            lock_until = (now + timedelta(minutes=10)).isoformat()
+            conn.execute(
+                "UPDATE password_reset_otps SET locked_until = ? WHERE student_id = ?",
+                (lock_until, student_id),
+            )
+            conn.commit()
+            return (
+                False,
+                "Maximum 3 OTP requests reached. Please wait 10 minutes before requesting another OTP.",
+            )
+
+        otp = f"{secrets.randbelow(1000000):06d}"
+        expires_at = (now + timedelta(minutes=10)).isoformat()
+        new_count = request_count + 1
+
+        conn.execute(
+            """
+            INSERT INTO password_reset_otps (student_id, otp, expires_at, request_count, locked_until)
+            VALUES (?, ?, ?, ?, '')
+            ON CONFLICT (student_id) DO UPDATE SET
+                otp = excluded.otp,
+                expires_at = excluded.expires_at,
+                request_count = excluded.request_count,
+                locked_until = ''
+            """,
+            (student_id, otp, expires_at, new_count),
+        )
+        conn.commit()
+
+    try:
+        send_otp_email(student_id, otp, purpose="reset")
+    except Exception as err:
+        current_app.logger.error("RESET OTP EMAIL ERROR: %r", err)
+        return False, "Could not send reset OTP right now. Please try again shortly."
+
+    remaining_left = 3 - new_count
+    if remaining_left > 0:
+        return True, f"Password reset OTP sent to {student_id}. ({remaining_left} resend(s) remaining)"
+    return True, f"Password reset OTP sent to {student_id}."
+
+
+@auth_bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    """Step 1 of Forgot Password: enter college email and request a 6-digit OTP."""
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        if not email.endswith("@nitkkr.ac.in"):
+            flash("Please enter your registered @nitkkr.ac.in college email.", "error")
+            return redirect(url_for("auth.forgot_password"))
+
+        ok, msg = _issue_password_reset_otp(email)
+        flash(msg, "success" if ok else "error")
+        if ok:
+            session["reset_student_id"] = email
+            session["reset_otp_verified"] = False
+            return redirect(url_for("auth.forgot_password_verify"))
+        return redirect(url_for("auth.forgot_password"))
+
+    return render_template("auth/forgot_password.html")
+
+
+@auth_bp.route("/forgot-password/resend", methods=["POST"])
+def forgot_password_resend():
+    """Resend password reset OTP (subject to the same 3-request / 10-minute cooldown)."""
+    student_id = session.get("reset_student_id")
+    if not student_id:
+        flash("Please enter your college email first.", "error")
+        return redirect(url_for("auth.forgot_password"))
+
+    ok, msg = _issue_password_reset_otp(student_id)
+    flash(msg, "success" if ok else "error")
+    return redirect(url_for("auth.forgot_password_verify"))
+
+
+@auth_bp.route("/forgot-password/verify", methods=["GET", "POST"])
+def forgot_password_verify():
+    """Step 2 of Forgot Password: verify the 6-digit OTP."""
+    student_id = session.get("reset_student_id")
+    if not student_id:
+        flash("Session expired. Please request a new password reset OTP.", "error")
+        return redirect(url_for("auth.forgot_password"))
+
+    if request.method == "POST":
+        entered_otp = request.form.get("otp", "").strip()
+        with get_db() as conn:
+            record = conn.execute(
+                "SELECT otp, expires_at FROM password_reset_otps WHERE student_id = ?",
+                (student_id,),
+            ).fetchone()
+
+        if not record:
+            flash("No active reset OTP found. Please request a new one.", "error")
+            return redirect(url_for("auth.forgot_password"))
+
+        if datetime.now() > datetime.fromisoformat(record["expires_at"]):
+            flash("OTP has expired. Please request a new one.", "error")
+            return redirect(url_for("auth.forgot_password_verify"))
+
+        if entered_otp != record["otp"]:
+            flash("Invalid OTP. Please check your email and try again.", "error")
+            return redirect(url_for("auth.forgot_password_verify"))
+
+        session["reset_otp_verified"] = True
+        flash("OTP verified! You can now set your new password.", "success")
+        return redirect(url_for("auth.forgot_password_reset"))
+
+    return render_template("auth/forgot_password_verify.html", student_id=student_id)
+
+
+@auth_bp.route("/forgot-password/reset", methods=["GET", "POST"])
+def forgot_password_reset():
+    """Step 3 of Forgot Password: set a new password after OTP verification."""
+    student_id = session.get("reset_student_id")
+    if not student_id or not session.get("reset_otp_verified"):
+        flash("Please verify your OTP before resetting your password.", "error")
+        return redirect(url_for("auth.forgot_password"))
+
+    if request.method == "POST":
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if len(new_password) < 6:
+            flash("Password must be at least 6 characters long.", "error")
+            return redirect(url_for("auth.forgot_password_reset"))
+
+        if new_password != confirm_password:
+            flash("Passwords do not match.", "error")
+            return redirect(url_for("auth.forgot_password_reset"))
+
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE students SET password_hash = ? WHERE student_id = ?",
+                (generate_password_hash(new_password), student_id),
+            )
+            conn.execute(
+                "DELETE FROM password_reset_otps WHERE student_id = ?",
+                (student_id,),
+            )
+            conn.commit()
+
+        session.pop("reset_student_id", None)
+        session.pop("reset_otp_verified", None)
+        flash("Password reset successfully! Please sign in with your new password.", "success")
+        return redirect(url_for("auth.login"))
+
+    return render_template("auth/forgot_password_reset.html", student_id=student_id)
+
+
 @auth_bp.route("/profile")
 @login_required
 def profile():
