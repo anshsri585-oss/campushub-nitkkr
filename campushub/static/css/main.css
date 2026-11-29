@@ -5690,6 +5690,6 @@ body {
 }
 
 .footer-developers .heart {
-    color: #c21835;
-    font-size: 8px;
+    color: #inherit;
+    font-size: inherit;
 }
