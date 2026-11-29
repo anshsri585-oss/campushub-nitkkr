@@ -213,8 +213,8 @@ def get_public_events(limit=None, category=None, query=""):
 
 
 def get_paginated_events(category="cultural", query="", page=1, per_page=6):
-    """Return paginated events and pagination metadata for the Events view."""
-    all_events = get_public_events(category=category, query=query)
+    """Return paginated events sorted by event date (soonest upcoming first) for the Events view."""
+    all_events = sort_events_by_date(get_public_events(category=category, query=query))
     total = len(all_events)
     total_pages = max(1, math.ceil(total / per_page))
     current_page = max(1, min(page, total_pages))

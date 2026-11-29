@@ -207,7 +207,7 @@ def login():
     """Unified portal login with Student, Club President, and Admin role selector."""
     preselected = request.args.get("role", "").strip().lower()
     if preselected not in VALID_ROLES:
-        preselected = ""
+        preselected = "student"
 
     if request.method == "POST":
         role = request.form.get("role", "").strip().lower()
@@ -269,7 +269,15 @@ def login():
             flash(f"Welcome back, President of {membership['name']}!", "success")
             return redirect(url_for("clubs.dashboard", slug=membership["slug"]))
 
-        # Standard Student login
+        # Standard Student login — block Club Presidents from signing in as regular students
+        president_membership = service.get_president_membership(email)
+        if president_membership and president_membership["verified"]:
+            flash(
+                f"You are the Club President of {president_membership['name']}. Please sign in by selecting the 'Club President' role.",
+                "error",
+            )
+            return redirect(url_for("auth.login", role="president"))
+
         session.clear()
         session["student_id"] = email
         session["user_role"] = "student"

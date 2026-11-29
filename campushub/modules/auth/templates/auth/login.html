@@ -63,7 +63,7 @@
         <label for="roleTriggerBtn">Select Role</label>
         <button type="button"
                 id="roleTriggerBtn"
-                class="role-select-trigger"
+                class="role-select-trigger {% if selected_role %}has-value{% endif %}"
                 aria-haspopup="dialog"
                 aria-expanded="false">
             <span class="role-trigger-left">
