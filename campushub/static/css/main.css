@@ -5678,9 +5678,9 @@ body {
 }
 .footer-developers {
     position: relative;
-    bottom: 5px;
-    left: 50px;
-    font-size: 5px;
+    bottom: 1px;
+    left: 30px;
+    font-size: 4px;
     color: #999;
     opacity: 0.55;
     z-index: 10;
