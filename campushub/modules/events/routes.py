@@ -12,6 +12,8 @@ from flask import (
     url_for,
 )
 
+from campushub.modules.campus_map import service as campus_map_service
+
 from . import service
 
 events_bp = Blueprint(
@@ -85,7 +87,11 @@ def create():
         club_id_raw = request.form.get("club_id", "").strip()
         event_date = request.form.get("event_date", "").strip()
         event_time = request.form.get("event_time", "").strip()
-        venue = request.form.get("venue", "").strip()
+        venue = campus_map_service.resolve_venue_from_form(
+            request.form.get("venue_location"),
+            request.form.get("venue_details"),
+            request.form.get("custom_venue"),
+        ) or request.form.get("venue", "").strip()
         description = request.form.get("description", "").strip()
         reg_mode = request.form.get("registration_mode", "link").strip().lower()
         registration_url = (
@@ -146,6 +152,7 @@ def create():
         "events/create.html",
         categories=categories,
         eligible_clubs=eligible_clubs,
+        venue_choices=campus_map_service.get_venue_choices(),
         is_admin=is_admin,
         active_module="events",
     )

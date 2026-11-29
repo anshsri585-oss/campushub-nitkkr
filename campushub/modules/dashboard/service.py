@@ -38,10 +38,8 @@ def get_dashboard_overview(student_id=None, is_admin=False):
     """Assemble overview metrics and cards for the main CampusHub dashboard."""
     notifications_service.start_preload()
 
-    # Exact total events visible across all tabs in the Events section
-    all_events = []
-    for cat_slug in events_service.get_event_categories():
-        all_events.extend(events_service.get_public_events(category=cat_slug))
+    # All uploaded public events ordered strictly by latest first (across all categories)
+    all_events = events_service.get_public_events()
 
     # Real latest official notifications count from the Notifications module
     cached_notices = notifications_service.get_cached_notices(wait_if_cold=False)

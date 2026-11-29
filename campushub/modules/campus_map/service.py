@@ -250,3 +250,24 @@ def get_featured_locations(limit=4):
 def get_location_kinds():
     """Return unique location categories for map filters."""
     return ["all", "academic", "event", "sports", "facility"]
+
+
+def get_venue_choices():
+    """Return ordered list of Campus Map location names for event location dropdowns."""
+    return [loc["name"] for loc in CAMPUS_LOCATIONS]
+
+
+def resolve_venue_from_form(venue_location, venue_details="", custom_venue=""):
+    """Combine dropdown location + optional details (or custom Other Location) into a clean venue string."""
+    selected = (venue_location or "").strip()
+    details = (venue_details or "").strip()
+    custom = (custom_venue or "").strip()
+
+    if selected == "__other__":
+        base = custom
+    else:
+        base = selected
+
+    if not base:
+        return ""
+    return f"{base} – {details}" if details else base

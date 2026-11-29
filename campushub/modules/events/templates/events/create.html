@@ -54,7 +54,7 @@
             </div>
         {% endif %}
 
-        <div class="card-grid-2" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+        <div class="card-grid-2" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
             <div class="form-group">
                 <label for="event_date">Event Date *</label>
                 <input class="form-control" type="text" id="event_date" name="event_date"
@@ -66,12 +66,32 @@
                 <input class="form-control" type="text" id="event_time" name="event_time"
                        placeholder="e.g., 5:30 PM">
             </div>
+        </div>
+
+        <div class="card-grid-2" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+            <div class="form-group">
+                <label for="venue_location">Campus Location *</label>
+                <select class="form-control" id="venue_location" name="venue_location" required>
+                    <option value="">Select campus location...</option>
+                    {% for loc_name in venue_choices %}
+                        <option value="{{ loc_name }}">{{ loc_name }}</option>
+                    {% endfor %}
+                    <option value="__other__">Other Location</option>
+                </select>
+                <p class="form-hint">Events at a Campus Map location automatically appear on that map pin.</p>
+            </div>
 
             <div class="form-group">
-                <label for="venue">Venue *</label>
-                <input class="form-control" type="text" id="venue" name="venue"
-                       placeholder="e.g., OAT, Seminar Hall" required>
+                <label for="venue_details">More Details on Location (Optional)</label>
+                <input class="form-control" type="text" id="venue_details" name="venue_details"
+                       placeholder="e.g., LH-1, Lab 2, Ground Floor">
             </div>
+        </div>
+
+        <div class="form-group" id="customVenueWrap" style="display: none;">
+            <label for="custom_venue">Enter Other Location *</label>
+            <input class="form-control" type="text" id="custom_venue" name="custom_venue"
+                   placeholder="e.g., Student Activity Centre, Hostel 10 Lawn">
         </div>
 
         <div class="form-group">
@@ -161,6 +181,20 @@
             customWrap.style.display = clubSelect.value === "general" ? "block" : "none";
         });
     }
+
+    const venueSelect = document.getElementById("venue_location");
+    const customVenueWrap = document.getElementById("customVenueWrap");
+    const customVenueInput = document.getElementById("custom_venue");
+    function syncVenueMode() {
+        const isOther = venueSelect && venueSelect.value === "__other__";
+        if (customVenueWrap) customVenueWrap.style.display = isOther ? "block" : "none";
+        if (customVenueInput) {
+            customVenueInput.required = isOther;
+            if (!isOther) customVenueInput.value = "";
+        }
+    }
+    if (venueSelect) venueSelect.addEventListener("change", syncVenueMode);
+    syncVenueMode();
 })();
 </script>
 {% endblock %}

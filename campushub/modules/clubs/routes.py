@@ -14,6 +14,7 @@ from flask import (
     url_for,
 )
 
+from campushub.modules.campus_map import service as campus_map_service
 from campushub.modules.events import service as events_service
 from . import service
 
@@ -337,6 +338,7 @@ def manage(slug):
         club_events=club_events,
         editing_event=editing_event,
         event_categories=event_categories,
+        venue_choices=campus_map_service.get_venue_choices(),
         **data,
         active_module="manage_club",
     )
@@ -560,7 +562,11 @@ def manage_create_event(slug):
     category = request.form.get("category", default_cat).strip().lower()
     event_date = request.form.get("event_date", "").strip()
     event_time = request.form.get("event_time", "").strip()
-    venue = request.form.get("venue", "").strip()
+    venue = campus_map_service.resolve_venue_from_form(
+        request.form.get("venue_location"),
+        request.form.get("venue_details"),
+        request.form.get("custom_venue"),
+    ) or request.form.get("venue", "").strip()
     description = request.form.get("description", "").strip()
     registration_url = request.form.get("registration_url", "").strip()
 
@@ -612,7 +618,11 @@ def manage_edit_event(slug, event_id):
     category = request.form.get("category", existing.get("category") or "other").strip().lower()
     event_date = request.form.get("event_date", "").strip()
     event_time = request.form.get("event_time", "").strip()
-    venue = request.form.get("venue", "").strip()
+    venue = campus_map_service.resolve_venue_from_form(
+        request.form.get("venue_location"),
+        request.form.get("venue_details"),
+        request.form.get("custom_venue"),
+    ) or request.form.get("venue", "").strip()
     description = request.form.get("description", "").strip()
     registration_url = request.form.get("registration_url", "").strip()
 
