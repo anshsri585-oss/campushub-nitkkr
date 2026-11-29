@@ -5677,7 +5677,7 @@ body {
     display: block;
 }
 .footer-developers {
-    position: fixed;
+    position: relative;
     bottom: 5px;
     left: 60px;
     font-size: 8px;
