@@ -5676,3 +5676,14 @@ body {
     object-position: center;
     display: block;
 }
+.footer-developers {
+    text-align: center;
+    padding: 12px 0 5px;
+    font-size: 12px;
+    color: #8b8490;
+}
+
+.footer-developers strong {
+    color: #343044;
+    font-weight: 600;
+}
