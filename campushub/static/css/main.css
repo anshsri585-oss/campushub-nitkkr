@@ -2111,28 +2111,33 @@ body.menu-open .menu-button {
     display: block;
 }
 
-/* Automatic themed placeholders when no image is uploaded */
+/* Soft, lighter themed backgrounds for event posters & placeholders across all 3 sections */
 .event-placeholder-culture,
 .event-placeholder-cultural {
-    background: radial-gradient(circle at 70% 25%, #e11d48 0%, #7e22ce 48%, #1e1033 100%);
+    background: linear-gradient(135deg, #fce7f3 0%, #f3e8ff 52%, #fde2e4 100%);
+    color: #8b1230;
 }
 
 .event-placeholder-dance {
-    background: radial-gradient(circle at 55% 30%, #d97706 0%, #991b1b 55%, #230c0e 100%);
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #fce7f3 100%);
+    color: #9a3412;
 }
 
 .event-placeholder-fest {
-    background: radial-gradient(circle at 30% 25%, #ec4899 0%, #a855f7 45%, #3b0764 100%);
+    background: linear-gradient(135deg, #fce7f3 0%, #ede9fe 52%, #fae8ff 100%);
+    color: #7e22ce;
 }
 
 .event-placeholder-tech,
 .event-placeholder-technical {
-    background: radial-gradient(circle at 75% 25%, #0ea5e9 0%, #3730a3 52%, #0f172a 100%);
+    background: linear-gradient(135deg, #e0f2fe 0%, #e0e7ff 52%, #dbeafe 100%);
+    color: #1e3a8a;
 }
 
 .event-placeholder-sports,
 .event-placeholder-other {
-    background: radial-gradient(circle at 70% 25%, #16a34a 0%, #14532d 55%, #111827 100%);
+    background: linear-gradient(135deg, #dcfce7 0%, #d1fae5 52%, #ecfdf5 100%);
+    color: #166534;
 }
 
 .event-placeholder-inner {
@@ -2140,7 +2145,7 @@ body.menu-open .menu-button {
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    color: rgba(255, 255, 255, 0.85);
+    color: inherit;
     text-align: center;
 }
 
@@ -5512,9 +5517,9 @@ body {
     }
 }
 
-/* Display full event posters without cropping (letterboxed cleanly with themed background) */
+/* Display full event posters without cropping (letterboxed cleanly with light themed background) */
 .event-card-media {
-    background-color: #1c1619;
+    background-color: #f8f2f3;
 }
 
 .event-card-media img,

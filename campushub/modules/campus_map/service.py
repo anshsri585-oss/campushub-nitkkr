@@ -253,8 +253,9 @@ def get_location_kinds():
 
 
 def get_venue_choices():
-    """Return ordered list of Campus Map location names for event location dropdowns."""
-    return [loc["name"] for loc in CAMPUS_LOCATIONS]
+    """Return ordered list of Campus Map location names eligible for event scheduling."""
+    excluded = {"library", "guest-house"}
+    return [loc["name"] for loc in CAMPUS_LOCATIONS if loc["id"] not in excluded]
 
 
 def resolve_venue_from_form(venue_location, venue_details="", custom_venue=""):
