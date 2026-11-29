@@ -5677,13 +5677,19 @@ body {
     display: block;
 }
 .footer-developers {
-    text-align: center;
-    padding: 12px 0 5px;
-    font-size: 12px;
-    color: #8b8490;
+    position: fixed;
+    bottom: 5px;
+    right: 10px;
+    font-size: 8px;
+    color: #999;
+    opacity: 0.55;
+    z-index: 10;
+    background: transparent;
+    pointer-events: none;
+    white-space: nowrap;
 }
 
-.footer-developers strong {
-    color: #343044;
-    font-weight: 600;
+.footer-developers .heart {
+    color: #c21835;
+    font-size: 8px;
 }
