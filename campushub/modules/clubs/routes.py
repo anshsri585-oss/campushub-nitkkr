@@ -318,7 +318,16 @@ def manage(slug):
             candidate.get("club_id") == club["id"]
             or (candidate.get("organizer") or "").lower() == club["name"].lower()
         ):
-            editing_event = candidate
+            editing_event = dict(candidate)
+            editing_event["event_date_iso"] = events_service.event_date_to_iso(
+                editing_event.get("event_date")
+            )
+            v_loc, v_det, v_cust = campus_map_service.split_venue_for_form(
+                editing_event.get("venue")
+            )
+            editing_event["venue_location"] = v_loc
+            editing_event["venue_details"] = v_det
+            editing_event["custom_venue"] = v_cust
 
     student_id = session.get("student_id")
     is_admin = bool(session.get("admin_logged_in"))

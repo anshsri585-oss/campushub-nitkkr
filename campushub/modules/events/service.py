@@ -278,6 +278,7 @@ def create_event(
     """Insert a new event record into SQLite and return its ID."""
     if category not in EVENT_CATEGORIES:
         category = "other"
+    event_date = format_event_date_for_storage(event_date)
 
     with get_db() as conn:
         cursor = conn.execute(
@@ -338,6 +339,7 @@ def update_event(
     """Update an existing event record. Keeps existing image_url when image_url is None."""
     if category not in EVENT_CATEGORIES:
         category = "other"
+    event_date = format_event_date_for_storage(event_date)
 
     with get_db() as conn:
         if image_url is not None:
@@ -384,12 +386,13 @@ def get_all_db_events():
     return [dict(row) for row in rows]
 
 
-def _event_is_on_date(event_date_str, target_date):
-    """Return True if an event_date string matches target_date (month/day, and year if present)."""
+def parse_event_date(event_date_str, reference_date=None):
+    """Parse common event date strings (including DD/MM/YY and YYYY-MM-DD) into a date object."""
     raw = (event_date_str or "").strip()
     if not raw:
-        return False
+        return None
 
+    today = reference_date or datetime.now().date()
     cleaned = re.sub(r"(\d+)(st|nd|rd|th)\b", r"\1", raw, flags=re.IGNORECASE)
     cleaned = re.sub(r"\s+", " ", cleaned.replace(",", " ")).strip()
 
@@ -398,26 +401,68 @@ def _event_is_on_date(event_date_str, target_date):
         "%d-%m-%Y",
         "%d/%m/%Y",
         "%d.%m.%Y",
+        "%d/%m/%y",
+        "%d-%m-%y",
+        "%d.%m.%y",
         "%b %d %Y",
         "%B %d %Y",
         "%d %b %Y",
         "%d %B %Y",
     ):
         try:
-            parsed = datetime.strptime(cleaned, fmt).date()
-            return parsed == target_date
+            return datetime.strptime(cleaned, fmt).date()
         except ValueError:
             continue
 
-    # Formats without explicit year (e.g. "29 Nov", "Nov 29", "1 December")
     for fmt in ("%b %d", "%B %d", "%d %b", "%d %B"):
         try:
             parsed = datetime.strptime(cleaned, fmt)
-            return parsed.month == target_date.month and parsed.day == target_date.day
+            return parsed.replace(year=today.year).date()
         except ValueError:
             continue
 
-    return False
+    return None
+
+
+def format_event_date_for_storage(raw_date):
+    """Format calendar picker YYYY-MM-DD cleanly as 'Nov 29, 2026', preserving custom strings."""
+    text = (raw_date or "").strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        try:
+            dt = datetime.strptime(text, "%Y-%m-%d")
+            return dt.strftime("%b %d, %Y").replace(" 0", " ")
+        except ValueError:
+            pass
+    return text
+
+
+def event_date_to_iso(raw_date):
+    """Convert a stored event date string into YYYY-MM-DD for HTML <input type='date'>."""
+    parsed = parse_event_date(raw_date)
+    return parsed.strftime("%Y-%m-%d") if parsed else ""
+
+
+def sort_events_by_date(events, reference_date=None):
+    """Order upcoming events soonest-first by event_date, followed by past events newest-first."""
+    today = reference_date or datetime.now().date()
+
+    def _sort_key(ev):
+        dt = parse_event_date(ev.get("event_date"), reference_date=today)
+        if dt is None:
+            return (2, 0, -(ev.get("id") or 0))
+        if dt >= today:
+            # Upcoming (including today): soonest date first
+            return (0, (dt - today).days, -(ev.get("id") or 0))
+        # Past events: most recent past date first
+        return (1, (today - dt).days, -(ev.get("id") or 0))
+
+    return sorted(events, key=_sort_key)
+
+
+def _event_is_on_date(event_date_str, target_date):
+    """Return True if an event_date string matches target_date."""
+    parsed = parse_event_date(event_date_str, reference_date=target_date)
+    return parsed == target_date if parsed is not None else False
 
 
 def get_todays_events(reference_date=None):

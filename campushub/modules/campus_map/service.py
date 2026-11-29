@@ -272,3 +272,20 @@ def resolve_venue_from_form(venue_location, venue_details="", custom_venue=""):
     if not base:
         return ""
     return f"{base} – {details}" if details else base
+
+
+def split_venue_for_form(venue_str):
+    """Split a saved venue string back into (venue_location, venue_details, custom_venue) for edit forms."""
+    raw = (venue_str or "").strip()
+    if not raw:
+        return "", "", ""
+
+    choices = get_venue_choices()
+    for choice in choices:
+        if raw.lower() == choice.lower():
+            return choice, "", ""
+        for sep in (" – ", " - ", ", "):
+            if raw.lower().startswith(choice.lower() + sep):
+                return choice, raw[len(choice) + len(sep):].strip(), ""
+
+    return "__other__", "", raw
