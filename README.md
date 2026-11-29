@@ -93,4 +93,4 @@
 ## Contact & Support
 
 - **Portal:** NIT Kurukshetra, Haryana – 136119
-- **Support Email:** campushub@nitkkr.ac.in
+- **Support Email:** campushub@gmail.com
