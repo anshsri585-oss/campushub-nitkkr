@@ -1,11 +1,39 @@
 """Service layer for CampusHub Clubs module and RBAC membership management."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import json
 import re
 from urllib.parse import urlencode
 
 from campushub.core.db import get_db
+from campushub.modules.events import service as events_service
+
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
+
+
+def _sql_ts_to_ist_date(value):
+    """Parse a SQL CURRENT_TIMESTAMP string (UTC) into an IST date, or None."""
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(IST_TZ).date()
+    text = str(value).strip()
+    for fmt in (
+        "%Y-%m-%d %H:%M:%S.%f",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%dT%H:%M:%S.%f",
+        "%Y-%m-%dT%H:%M:%S",
+        "%Y-%m-%d",
+    ):
+        try:
+            dt = datetime.strptime(text[:26], fmt)
+            if fmt == "%Y-%m-%d":
+                return dt.date()
+            return dt.replace(tzinfo=timezone.utc).astimezone(IST_TZ).date()
+        except ValueError:
+            continue
+    return None
 
 
 def build_google_calendar_url(club, meet):
@@ -402,7 +430,7 @@ def get_managed_club_for_student(student_id):
 
 
 def get_club_public_events(club_id, club_name):
-    """Return public events associated with a club."""
+    """Return public events associated with a club, sorted by event date."""
     with get_db() as conn:
         rows = conn.execute(
             """
@@ -414,7 +442,7 @@ def get_club_public_events(club_id, club_name):
             """,
             (club_id, club_name),
         ).fetchall()
-    return [dict(row) for row in rows]
+    return events_service.sort_events_by_date([dict(row) for row in rows])
 
 
 def get_club_about_profile(club):
@@ -658,7 +686,6 @@ def get_club_dashboard_data(club):
             FROM events
             WHERE club_id = ? OR LOWER(organizer) = LOWER(?)
             ORDER BY id DESC
-            LIMIT 4
             """,
             (club_id, club["name"]),
         ).fetchall()
@@ -693,10 +720,10 @@ def get_club_dashboard_data(club):
             (club_id,),
         ).fetchall()
 
-    # Format upcoming events with properly parsed Month/Day blocks so text never overflows
+    # Sort club events chronologically by event date and display top 4
+    sorted_db_events = events_service.sort_events_by_date([dict(row) for row in db_events])[:4]
     upcoming_events = []
-    for row in db_events:
-        ev = dict(row)
+    for ev in sorted_db_events:
         month, day = _split_event_date(ev.get("event_date"))
         ev["month"] = month
         ev["day"] = day
@@ -729,7 +756,7 @@ def get_club_dashboard_data(club):
 
 
 def add_resource(club_id, title, resource_url, category="Guide", description="", created_by=""):
-    """Add a shared club resource link."""
+    """Add a shared club resource link and notify verified club members."""
     with get_db() as conn:
         conn.execute(
             """
@@ -737,6 +764,21 @@ def add_resource(club_id, title, resource_url, category="Guide", description="",
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             (club_id, title, category, description, resource_url, created_by),
+        )
+        club_row = conn.execute("SELECT name FROM clubs WHERE id = ?", (club_id,)).fetchone()
+        club_name = club_row["name"] if club_row else "the club"
+
+        notif_title = f"New Resource: {title}"
+        notif_body = f"A new {category} resource has been uploaded in {club_name}."
+        if description:
+            notif_body = f"{notif_body} {description}"
+
+        conn.execute(
+            """
+            INSERT INTO club_announcements (club_id, title, body, is_urgent, audience, created_by)
+            VALUES (?, ?, ?, 0, 'members', ?)
+            """,
+            (club_id, notif_title, notif_body, created_by or "Club President"),
         )
         conn.commit()
 
@@ -847,31 +889,38 @@ def update_secretary_permissions(
         conn.commit()
 
 
-def get_header_club_updates(student_id=None, limit=6):
-    """Return recent club meets & updates (with urgency & timestamps) for header bell dialog."""
+def get_header_club_updates(student_id=None, limit=8, target_date=None):
+    """Return today's club meets, announcements & resource alerts for header bell (resets daily)."""
+    today_date = target_date or datetime.now(IST_TZ).date()
     updates = []
     with get_db() as conn:
         if student_id:
             meets = conn.execute(
                 """
-                SELECT m.title, m.meeting_date, m.meeting_time, m.venue, m.created_at,
+                SELECT m.id, m.title, m.meeting_date, m.meeting_time, m.venue, m.created_at,
                        c.name AS club_name, c.slug
                 FROM club_meetings m
                 JOIN club_memberships cm ON cm.club_id = m.club_id
                 JOIN clubs c ON c.id = m.club_id
                 WHERE cm.student_id = ? AND cm.verified = 1
                 ORDER BY m.id DESC
-                LIMIT 3
+                LIMIT 10
                 """,
                 (student_id,),
             ).fetchall()
             for row in meets:
+                created_day = _sql_ts_to_ist_date(row["created_at"])
+                meet_day = events_service.parse_event_date(row["meeting_date"], reference_date=today_date)
+                if created_day != today_date and meet_day != today_date:
+                    continue
                 updates.append({
+                    "uid": f"meet:{row['id']}",
                     "kind": "Club Meet",
                     "tone": "purple",
                     "title": f"{row['club_name']}: {row['title']}",
                     "subtitle": f"{row['meeting_date']} · {row['meeting_time']} · {row['venue']}",
                     "url_type": "club_dashboard",
+                    "url_section": "overview",
                     "slug": row["slug"],
                     "is_urgent": False,
                     "created_at": str(row["created_at"] or ""),
@@ -879,24 +928,36 @@ def get_header_club_updates(student_id=None, limit=6):
 
             member_anns = conn.execute(
                 """
-                SELECT a.title, a.is_urgent, a.audience, a.created_at,
+                SELECT a.id, a.title, a.is_urgent, a.audience, a.created_at,
                        c.name AS club_name, c.slug
                 FROM club_announcements a
                 JOIN club_memberships cm ON cm.club_id = a.club_id
                 JOIN clubs c ON c.id = a.club_id
                 WHERE cm.student_id = ? AND cm.verified = 1
                 ORDER BY a.is_urgent DESC, a.id DESC
-                LIMIT 4
+                LIMIT 15
                 """,
                 (student_id,),
             ).fetchall()
             for row in member_anns:
+                if _sql_ts_to_ist_date(row["created_at"]) != today_date:
+                    continue
+                is_resource_alert = (row["title"] or "").startswith("New Resource:")
+                if row["is_urgent"]:
+                    kind, tone = "Urgent Club Update", "rose"
+                elif is_resource_alert:
+                    kind, tone = "New Resource", "purple"
+                else:
+                    kind, tone = "Club Update", "rose"
+
                 updates.append({
-                    "kind": "Urgent Club Update" if row["is_urgent"] else "Club Update",
-                    "tone": "rose",
+                    "uid": f"ann:{row['id']}",
+                    "kind": kind,
+                    "tone": tone,
                     "title": row["title"],
                     "subtitle": row["club_name"],
                     "url_type": "club_dashboard",
+                    "url_section": "resources" if is_resource_alert else "overview",
                     "slug": row["slug"],
                     "is_urgent": bool(row["is_urgent"]),
                     "created_at": str(row["created_at"] or ""),
@@ -904,24 +965,28 @@ def get_header_club_updates(student_id=None, limit=6):
 
         public_anns = conn.execute(
             """
-            SELECT a.title, a.is_urgent, a.created_at, c.name AS club_name, c.slug
+            SELECT a.id, a.title, a.is_urgent, a.created_at, c.name AS club_name, c.slug
             FROM club_announcements a
             JOIN clubs c ON c.id = a.club_id
             WHERE a.audience = 'public'
             ORDER BY a.is_urgent DESC, a.id DESC
-            LIMIT 3
+            LIMIT 10
             """
         ).fetchall()
-        seen_titles = {u["title"] for u in updates}
+        seen_titles = {(u["subtitle"], u["title"]) for u in updates}
         for row in public_anns:
-            if row["title"] in seen_titles:
+            if _sql_ts_to_ist_date(row["created_at"]) != today_date:
+                continue
+            if (row["club_name"], row["title"]) in seen_titles:
                 continue
             updates.append({
+                "uid": f"ann:{row['id']}",
                 "kind": "Urgent Public Notice" if row["is_urgent"] else "Public Club Notice",
                 "tone": "rose" if row["is_urgent"] else "green",
                 "title": row["title"],
                 "subtitle": row["club_name"],
                 "url_type": "club_detail",
+                "url_section": "overview",
                 "slug": row["slug"],
                 "is_urgent": bool(row["is_urgent"]),
                 "created_at": str(row["created_at"] or ""),

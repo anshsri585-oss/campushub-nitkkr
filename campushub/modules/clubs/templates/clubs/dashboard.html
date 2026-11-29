@@ -90,101 +90,137 @@
 </section>
 
 {% if perms.is_president or is_admin %}
-<!-- Edit Club Page Content Modal -->
-<div id="editClubPageModal" class="club-edit-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editClubModalTitle" hidden>
+<!-- Smooth Tabbed Club Page Editor Modal -->
+<div id="editClubPageModal" class="club-edit-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editClubModalTitle" aria-hidden="true">
     <div class="club-edit-modal">
         <div class="club-edit-modal-head">
             <div>
                 <h2 id="editClubModalTitle">Edit {{ club.name }} Page</h2>
-                <p>Changes saved here will be visible to everyone viewing this club.</p>
+                <p>Organize sections cleanly — saved changes update live for everyone.</p>
             </div>
             <button type="button" id="closeEditClubModal" class="notif-dialog-close" aria-label="Close editor">×</button>
         </div>
 
-        <form method="POST" action="{{ url_for('clubs.update_club_info', slug=club.slug) }}" class="club-edit-modal-form">
+        <form method="POST" action="{{ url_for('clubs.update_club_info', slug=club.slug) }}" class="club-edit-modal-form" id="editClubPageForm">
             <input type="hidden" name="section" value="{{ section }}">
 
-            <div class="form-group">
-                <label for="edit_club_desc">Banner Description (Top of Club Page) *</label>
-                <textarea class="form-control" id="edit_club_desc" name="description" rows="2" required>{{ club.description }}</textarea>
+            <div class="club-edit-tabs" role="tablist" aria-label="Club page editor sections">
+                <button type="button" class="club-edit-tab is-active" data-edit-tab="overview" role="tab" aria-selected="true">
+                    Overview &amp; About
+                </button>
+                <button type="button" class="club-edit-tab" data-edit-tab="bearers" role="tab" aria-selected="false">
+                    Office Bearers
+                </button>
+                <button type="button" class="club-edit-tab" data-edit-tab="contact" role="tab" aria-selected="false">
+                    Contact &amp; Venue
+                </button>
             </div>
 
-            <div class="form-group">
-                <label for="edit_club_about">About the Club Section Text</label>
-                <textarea class="form-control" id="edit_club_about" name="about_text" rows="3"
-                          placeholder="Describe your club's mission, history, and community...">{{ about.about_text }}</textarea>
-            </div>
+            <div class="club-edit-modal-body">
+                <!-- Pane 1: Overview & About -->
+                <div class="club-edit-pane is-active" data-edit-pane="overview">
+                    <div class="form-group">
+                        <label for="edit_club_desc">Banner Description (Top Tagline) *</label>
+                        <textarea class="form-control" id="edit_club_desc" name="description" rows="2" required>{{ club.description }}</textarea>
+                    </div>
 
-            <div class="form-group">
-                <label for="edit_club_focus">Our Focus Tags (comma-separated)</label>
-                <input class="form-control" type="text" id="edit_club_focus" name="focus_tags"
-                       value="{{ about.focus_tags_csv }}"
-                       placeholder="e.g., Aeromodelling, Drones, Robotics, Workshops">
-            </div>
+                    <div class="form-group">
+                        <label for="edit_club_about">About the Club Section Text</label>
+                        <textarea class="form-control" id="edit_club_about" name="about_text" rows="3"
+                                  placeholder="Describe your club's mission, history, and community...">{{ about.about_text }}</textarea>
+                    </div>
 
-            <div class="form-group">
-                <label for="edit_club_activities">Key Activities (one per line)</label>
-                <textarea class="form-control" id="edit_club_activities" name="key_activities" rows="4"
-                          placeholder="Weekly workshops&#10;Annual hackathon&#10;Peer mentorship">{{ about.activities_text }}</textarea>
-            </div>
+                    <div class="form-group">
+                        <label for="edit_club_focus">Our Focus Tags (comma-separated)</label>
+                        <input class="form-control" type="text" id="edit_club_focus" name="focus_tags"
+                               value="{{ about.focus_tags_csv }}"
+                               placeholder="e.g., Aeromodelling, Drones, Robotics, Workshops">
+                        <div class="club-focus-pills" id="focusTagsPreview" style="margin-top: 8px; margin-bottom: 0;"></div>
+                    </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-                <div class="form-group">
-                    <label for="edit_club_email">Contact Email</label>
-                    <input class="form-control" type="email" id="edit_club_email" name="contact_email"
-                           value="{{ club.contact_email or '' }}" placeholder="club@nitkkr.ac.in">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="edit_club_activities">Key Activities (one per line)</label>
+                        <textarea class="form-control" id="edit_club_activities" name="key_activities" rows="4"
+                                  placeholder="Weekly workshops&#10;Annual hackathon&#10;Peer mentorship">{{ about.activities_text }}</textarea>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="edit_club_venue">Meeting Venue</label>
-                    <input class="form-control" type="text" id="edit_club_venue" name="meeting_venue"
-                           value="{{ club.meeting_venue or '' }}" placeholder="e.g., Seminar Hall / Lab 2">
-                </div>
-            </div>
+                <!-- Pane 2: Office Bearers -->
+                <div class="club-edit-pane" data-edit-pane="bearers" hidden>
+                    <div class="club-edit-subcard">
+                        <h3>President Details</h3>
+                        <div class="club-edit-grid-3">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="edit_pres_name">Name</label>
+                                <input class="form-control" type="text" id="edit_pres_name" name="president_name"
+                                       value="{{ about.president_bearer.name }}">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="edit_pres_phone">Phone</label>
+                                <input class="form-control" type="text" id="edit_pres_phone" name="president_phone"
+                                       value="{{ about.president_bearer.phone }}" placeholder="+91 98765 43210">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="edit_pres_email">Email</label>
+                                <input class="form-control" type="email" id="edit_pres_email" name="president_email"
+                                       value="{{ about.president_bearer.email }}">
+                            </div>
+                        </div>
+                    </div>
 
-            <hr class="profile-divider" style="margin: 14px 0;">
-            <h3 style="font-size: 14.5px; font-weight: 800; color: var(--brand); margin: 0 0 10px;">Club Office Bearers</h3>
+                    <div class="club-edit-subcard">
+                        <h3>Secretary Details</h3>
+                        <div class="club-edit-grid-3">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="edit_sec_name">Name</label>
+                                <input class="form-control" type="text" id="edit_sec_name" name="secretary_name"
+                                       value="{{ about.secretary_bearer.name }}">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="edit_sec_phone">Phone</label>
+                                <input class="form-control" type="text" id="edit_sec_phone" name="secretary_phone"
+                                       value="{{ about.secretary_bearer.phone }}" placeholder="+91 98765 12345">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="edit_sec_email">Email</label>
+                                <input class="form-control" type="email" id="edit_sec_email" name="secretary_email"
+                                       value="{{ about.secretary_bearer.email }}">
+                            </div>
+                        </div>
+                    </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px;">
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label for="edit_pres_name">President Name</label>
-                    <input class="form-control" type="text" id="edit_pres_name" name="president_name"
-                           value="{{ about.president_bearer.name }}">
+                    <div class="club-edit-subcard" style="margin-bottom: 0;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                            <h3 style="margin: 0;">Joint Secretaries</h3>
+                            <button type="button" id="addJointRowBtn" class="manage-mini-btn" style="padding: 5px 10px;">+ Add</button>
+                        </div>
+                        <div id="jointRowsContainer" style="display: flex; flex-direction: column; gap: 8px;">
+                            {% for js in about.joint_secretaries %}
+                                <div class="club-edit-joint-row">
+                                    <input class="form-control" type="text" name="joint_name[]" value="{{ js.name }}" placeholder="Full name">
+                                    <input class="form-control" type="text" name="joint_phone[]" value="{{ js.phone }}" placeholder="Phone">
+                                    <input class="form-control" type="email" name="joint_email[]" value="{{ js.email }}" placeholder="Email">
+                                    <button type="button" class="manage-mini-btn manage-mini-danger remove-joint-btn" aria-label="Remove row">×</button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label for="edit_pres_phone">President Phone</label>
-                    <input class="form-control" type="text" id="edit_pres_phone" name="president_phone"
-                           value="{{ about.president_bearer.phone }}" placeholder="+91 98765 43210">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label for="edit_pres_email">President Email</label>
-                    <input class="form-control" type="email" id="edit_pres_email" name="president_email"
-                           value="{{ about.president_bearer.email }}">
-                </div>
-            </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px;">
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label for="edit_sec_name">Secretary Name</label>
-                    <input class="form-control" type="text" id="edit_sec_name" name="secretary_name"
-                           value="{{ about.secretary_bearer.name }}">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label for="edit_sec_phone">Secretary Phone</label>
-                    <input class="form-control" type="text" id="edit_sec_phone" name="secretary_phone"
-                           value="{{ about.secretary_bearer.phone }}" placeholder="+91 98765 12345">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label for="edit_sec_email">Secretary Email</label>
-                    <input class="form-control" type="email" id="edit_sec_email" name="secretary_email"
-                           value="{{ about.secretary_bearer.email }}">
-                </div>
-            </div>
+                <!-- Pane 3: Contact & Venue -->
+                <div class="club-edit-pane" data-edit-pane="contact" hidden>
+                    <div class="form-group">
+                        <label for="edit_club_email">Official Club Contact Email</label>
+                        <input class="form-control" type="email" id="edit_club_email" name="contact_email"
+                               value="{{ club.contact_email or '' }}" placeholder="club@nitkkr.ac.in">
+                    </div>
 
-            <div class="form-group">
-                <label for="edit_joints">Joint Secretaries (one per line: Name | Phone | Email)</label>
-                <textarea class="form-control" id="edit_joints" name="joint_secretaries_text" rows="3"
-                          placeholder="Kunal Verma | +91 98123 45678 | kunal@nitkkr.ac.in">{{ about.joint_secretaries_text }}</textarea>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="edit_club_venue">Regular Meeting Venue</label>
+                        <input class="form-control" type="text" id="edit_club_venue" name="meeting_venue"
+                               value="{{ club.meeting_venue or '' }}" placeholder="e.g., Seminar Hall / Lab 2">
+                    </div>
+                </div>
             </div>
 
             <div class="club-edit-modal-foot">
@@ -201,12 +237,89 @@
     const closeBtn = document.getElementById("closeEditClubModal");
     const cancelBtn = document.getElementById("cancelEditClubModal");
     if (!openBtn || !modal) return;
-    function closeModal() { modal.hidden = true; document.body.style.overflow = ""; }
-    openBtn.addEventListener("click", () => { modal.hidden = false; document.body.style.overflow = "hidden"; });
+
+    function openModal() {
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    }
+    function closeModal() {
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+    }
+
+    openBtn.addEventListener("click", openModal);
     if (closeBtn) closeBtn.addEventListener("click", closeModal);
     if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeModal(); });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("is-open")) closeModal();
+    });
+
+    // Smooth Tab Switching inside Editor
+    const tabs = modal.querySelectorAll("[data-edit-tab]");
+    const panes = modal.querySelectorAll("[data-edit-pane]");
+    tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            const target = tab.dataset.editTab;
+            tabs.forEach(t => {
+                const active = t === tab;
+                t.classList.toggle("is-active", active);
+                t.setAttribute("aria-selected", active ? "true" : "false");
+            });
+            panes.forEach(p => {
+                const show = p.dataset.editPane === target;
+                p.hidden = !show;
+                p.classList.toggle("is-active", show);
+            });
+        });
+    });
+
+    // Live Focus Tags Chip Preview
+    const focusInput = document.getElementById("edit_club_focus");
+    const focusPreview = document.getElementById("focusTagsPreview");
+    function renderFocusPreview() {
+        if (!focusInput || !focusPreview) return;
+        const tags = focusInput.value.split(",").map(s => s.trim()).filter(Boolean);
+        focusPreview.innerHTML = "";
+        tags.forEach(tag => {
+            const pill = document.createElement("span");
+            pill.className = "club-focus-pill";
+            pill.innerHTML = '<span class="club-focus-dot" aria-hidden="true">✦</span>';
+            const txt = document.createElement("span");
+            txt.textContent = tag;
+            pill.appendChild(txt);
+            focusPreview.appendChild(pill);
+        });
+    }
+    if (focusInput) {
+        focusInput.addEventListener("input", renderFocusPreview);
+        renderFocusPreview();
+    }
+
+    // Dynamic Add / Remove Joint Secretary Rows
+    const jointContainer = document.getElementById("jointRowsContainer");
+    const addJointBtn = document.getElementById("addJointRowBtn");
+    if (jointContainer && addJointBtn) {
+        jointContainer.addEventListener("click", (e) => {
+            const btn = e.target.closest(".remove-joint-btn");
+            if (btn) {
+                const row = btn.closest(".club-edit-joint-row");
+                if (row) row.remove();
+            }
+        });
+        addJointBtn.addEventListener("click", () => {
+            const row = document.createElement("div");
+            row.className = "club-edit-joint-row";
+            row.innerHTML =
+                '<input class="form-control" type="text" name="joint_name[]" placeholder="Full name">' +
+                '<input class="form-control" type="text" name="joint_phone[]" placeholder="Phone">' +
+                '<input class="form-control" type="email" name="joint_email[]" placeholder="Email">' +
+                '<button type="button" class="manage-mini-btn manage-mini-danger remove-joint-btn" aria-label="Remove row">×</button>';
+            jointContainer.appendChild(row);
+        });
+    }
 })();
 </script>
 {% endif %}

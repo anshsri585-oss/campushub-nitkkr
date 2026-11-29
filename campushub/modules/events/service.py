@@ -197,7 +197,7 @@ def get_public_events(limit=None, category=None, query=""):
                 """
             ).fetchall()
 
-    events = [_normalize_event_row(row) for row in rows]
+    events = sort_events_by_date([_normalize_event_row(row) for row in rows])
 
     if query:
         q = query.strip().lower()

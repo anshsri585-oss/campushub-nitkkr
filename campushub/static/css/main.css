@@ -3875,6 +3875,31 @@ body.menu-open .menu-button {
     color: var(--muted);
 }
 
+.notif-dialog-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.notif-clear-btn {
+    border: 1px solid #e6c6ca;
+    background: #fff;
+    color: var(--brand-dark);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.notif-clear-btn:hover {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+}
+
 .notif-dialog-close {
     border: 0;
     background: transparent;
@@ -5439,30 +5464,43 @@ body {
 .club-edit-modal-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 200;
-    background: rgba(15, 18, 28, 0.56);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    z-index: 240;
+    background: rgba(15, 18, 28, 0.54);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 16px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
 }
 
-.club-edit-modal-backdrop[hidden] {
-    display: none;
+.club-edit-modal-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .club-edit-modal {
     width: 100%;
-    max-width: 620px;
-    max-height: 90vh;
-    overflow-y: auto;
+    max-width: 660px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: #fff;
-    border-radius: 18px;
+    border-radius: 20px;
     border: 1px solid var(--line);
-    box-shadow: 0 24px 64px rgba(15, 18, 28, 0.28);
-    padding: 22px 24px;
+    box-shadow: 0 28px 70px rgba(15, 18, 28, 0.3);
+    transform: translateY(16px) scale(0.985);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.club-edit-modal-backdrop.is-open .club-edit-modal {
+    transform: translateY(0) scale(1);
 }
 
 .club-edit-modal-head {
@@ -5470,31 +5508,120 @@ body {
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 14px;
-    margin-bottom: 16px;
+    padding: 18px 22px 14px;
     border-bottom: 1px solid var(--line);
+    background: #fdf7f7;
+    flex-shrink: 0;
 }
 
 .club-edit-modal-head h2 {
     font-size: 19px;
     font-weight: 800;
     color: var(--ink);
-    margin: 0 0 4px;
+    margin: 0 0 3px;
 }
 
 .club-edit-modal-head p {
-    font-size: 13px;
+    font-size: 12.5px;
     color: var(--muted);
     margin: 0;
+}
+
+.club-edit-modal-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+}
+
+.club-edit-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 10px 22px;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+}
+
+.club-edit-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.club-edit-tab {
+    border: 1px solid var(--line);
+    background: #fafafb;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.club-edit-tab:hover {
+    border-color: var(--brand-border);
+    color: var(--brand);
+}
+
+.club-edit-tab.is-active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+}
+
+.club-edit-modal-body {
+    padding: 18px 22px;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    flex: 1;
+    min-height: 0;
+}
+
+.club-edit-pane[hidden] {
+    display: none;
+}
+
+.club-edit-subcard {
+    background: #fcfbfa;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 12px;
+}
+
+.club-edit-subcard h3 {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--brand);
+    margin: 0 0 10px;
+}
+
+.club-edit-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.club-edit-joint-row {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1.2fr auto;
+    gap: 8px;
+    align-items: center;
 }
 
 .club-edit-modal-foot {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 16px;
-    padding-top: 14px;
+    padding: 14px 22px;
     border-top: 1px solid var(--line);
+    background: #fafbfd;
+    flex-shrink: 0;
 }
 
 @media (max-width: 640px) {
@@ -5503,8 +5630,27 @@ body {
         width: 100%;
     }
 
+    .club-edit-modal-backdrop {
+        padding: 0;
+        align-items: flex-end;
+    }
+
     .club-edit-modal {
-        padding: 18px 16px;
+        max-height: 92vh;
+        border-radius: 20px 20px 0 0;
+    }
+
+    .club-edit-modal-head,
+    .club-edit-tabs,
+    .club-edit-modal-body,
+    .club-edit-modal-foot {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .club-edit-grid-3,
+    .club-edit-joint-row {
+        grid-template-columns: 1fr;
     }
 
     .club-edit-modal-foot {

@@ -112,19 +112,27 @@
                 {% endif %}
             </button>
 
-            <div class="notif-dialog" id="notifDialog" role="dialog" aria-label="Important campus and club updates" hidden>
+            <div class="notif-dialog" id="notifDialog" role="dialog" aria-label="Today's campus and club updates" hidden>
                 <div class="notif-dialog-head">
                     <div>
-                        <strong>Important Updates</strong>
-                        <small>Urgent alerts first, then latest updates</small>
+                        <strong>Today's Updates</strong>
+                        <small>Today's website notices &amp; club alerts</small>
                     </div>
-                    <button type="button" class="notif-dialog-close" id="notifDialogClose" aria-label="Close updates">×</button>
+                    <div class="notif-dialog-actions">
+                        {% if header_notifications %}
+                            <button type="button" class="notif-clear-btn" id="notifClearBtn" title="Clear today's notifications">
+                                Clear
+                            </button>
+                        {% endif %}
+                        <button type="button" class="notif-dialog-close" id="notifDialogClose" aria-label="Close updates">×</button>
+                    </div>
                 </div>
 
                 {% if header_notifications %}
-                    <div class="notif-dialog-list">
+                    <div class="notif-dialog-list" id="notifDialogList">
                         {% for item in header_notifications %}
                             <a href="{{ item.href }}"
+                               data-uid="{{ item.uid }}"
                                {% if item.external %}target="_blank" rel="noopener noreferrer"{% endif %}
                                class="notif-dialog-item {% if item.is_urgent %}is-urgent{% endif %}">
                                 <span class="notif-dialog-pill notif-pill-{{ item.tone }}">{{ item.kind }}</span>
@@ -136,8 +144,8 @@
                         {% endfor %}
                     </div>
                 {% else %}
-                    <div class="notif-dialog-empty">
-                        No new updates right now. Check back soon!
+                    <div class="notif-dialog-empty" id="notifDialogEmpty">
+                        No updates for today yet. New website notices and club alerts will appear here!
                     </div>
                 {% endif %}
 

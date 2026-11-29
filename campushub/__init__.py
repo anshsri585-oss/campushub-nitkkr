@@ -1,6 +1,7 @@
 """CampusHub Flask Application Factory."""
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+import hashlib
 import logging
 from flask import Flask, redirect, session, url_for
 
@@ -16,6 +17,9 @@ from campushub.modules.events import events_bp
 from campushub.modules.events import service as events_service
 from campushub.modules.notifications import notifications_bp
 from campushub.modules.notifications import service as notifications_service
+
+
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
 
 
 def _parse_sort_timestamp(value):
@@ -34,24 +38,41 @@ def _parse_sort_timestamp(value):
         "%d-%m-%Y",
     ):
         try:
-            return datetime.strptime(text[:26], fmt).timestamp()
+            dt = datetime.strptime(text[:26], fmt)
+            if fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S"):
+                return dt.replace(tzinfo=timezone.utc).astimezone(IST_TZ).timestamp()
+            return dt.replace(tzinfo=IST_TZ).timestamp()
         except ValueError:
             continue
     return 0.0
 
 
 def _build_header_notifications(student_id):
-    """Build a compact list of important updates sorted Urgent first, then Latest first."""
+    """Build today's header notification dialog list (website notices today + club alerts today).
+
+    Automatically resets daily at midnight IST, and hides alerts manually cleared by the user today.
+    """
+    now_ist = datetime.now(IST_TZ)
+    today_date = now_ist.date()
+    today_str = now_ist.strftime("%Y-%m-%d")
+
+    cleared_state = session.get("cleared_header_notifs")
+    if isinstance(cleared_state, dict) and cleared_state.get("date") == today_str:
+        cleared_uids = set(cleared_state.get("uids") or [])
+    else:
+        cleared_uids = set()
+
     items = []
 
-    # 1. Club meets & club announcements (for joined clubs + public club updates)
-    for upd in clubs_service.get_header_club_updates(student_id=student_id, limit=6):
+    # 1. Today's club notifications (announcements, new resources, and scheduled club meets)
+    for upd in clubs_service.get_header_club_updates(student_id=student_id, limit=8, target_date=today_date):
         target_url = (
-            url_for("clubs.dashboard", slug=upd["slug"])
+            url_for("clubs.dashboard", slug=upd["slug"], section=upd.get("url_section", "overview"))
             if upd["url_type"] == "club_dashboard"
             else url_for("clubs.detail", slug=upd["slug"])
         )
         items.append({
+            "uid": upd["uid"],
             "kind": upd["kind"],
             "tone": upd["tone"],
             "title": upd["title"],
@@ -62,40 +83,41 @@ def _build_header_notifications(student_id):
             "_sort_ts": _parse_sort_timestamp(upd.get("created_at")),
         })
 
-    # 2. Latest official college notices (non-blocking warm cache read)
-    for notice in notifications_service.get_latest_notices(limit=3, wait_if_cold=False):
-        dt = notifications_service.parse_notice_date(notice)
-        sub_parts = [notice.get("category", "Academic")]
-        if notice.get("display_date"):
-            sub_parts.append(notice["display_date"])
+    # 2. Website notifications published/fetched today (genuine date == today IST)
+    cached_notices = notifications_service.get_cached_notices(wait_if_cold=False)
+    today_notices = []
+    for raw_notice in cached_notices:
+        raw_date = (raw_notice.get("date") or "").strip()
+        if not raw_date:
+            continue
+        dt = notifications_service.parse_notice_date({"date": raw_date})
+        if dt != datetime.min and dt.date() == today_date:
+            today_notices.append(notifications_service._decorate_notice(raw_notice))
+
+    for notice in today_notices[:6]:
+        dest = notice.get("pdf") or notice.get("title") or ""
+        digest = hashlib.md5(f"{today_str}:{dest}".encode("utf-8", errors="ignore")).hexdigest()[:12]
         items.append({
+            "uid": f"notice:{digest}",
             "kind": "Official Notice",
             "tone": "amber",
             "title": notice.get("title", "Institute Notice"),
-            "subtitle": " · ".join(sub_parts),
+            "subtitle": f"{notice.get('category', 'Academic')} · {notice.get('display_date') or 'Today'}",
             "href": notice.get("pdf") or url_for("notifications.index"),
             "external": bool(notice.get("pdf")),
             "is_urgent": False,
-            "_sort_ts": dt.timestamp() if dt != datetime.min else 0.0,
+            "_sort_ts": now_ist.timestamp(),
         })
 
-    # 3. Latest upcoming campus event
-    latest_events = events_service.get_public_events(limit=2)
-    for ev in latest_events:
-        items.append({
-            "kind": "Upcoming Event",
-            "tone": "rose",
-            "title": ev["title"],
-            "subtitle": f"{ev['organizer']} · {ev['event_date']}",
-            "href": url_for("events.index", category=ev.get("category", "cultural")),
-            "external": False,
-            "is_urgent": False,
-            "_sort_ts": _parse_sort_timestamp(ev.get("event_date")) or 1.0,
-        })
+    # Filter out alerts manually cleared by this user today
+    if "__all_until_new__" not in cleared_uids:
+        items = [it for it in items if it["uid"] not in cleared_uids]
+    else:
+        items = [it for it in items if it["uid"] not in cleared_uids]
 
-    # Sort strictly: Urgent items first, then newest/latest timestamp descending
+    # Sort strictly: Urgent items first, then latest timestamp descending
     items.sort(key=lambda it: (0 if it["is_urgent"] else 1, -it["_sort_ts"]))
-    return items[:6]
+    return items[:8]
 
 
 def create_app(config_class=Config):

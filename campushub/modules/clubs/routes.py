@@ -379,9 +379,22 @@ def update_club_info(slug):
         if bearers:
             office_bearers_json = json.dumps(bearers)
 
-    # Parse Joint Secretaries (lines of "Name | Phone | Email")
+    # Parse Joint Secretaries from structured form rows (joint_name[]) OR fallback pipe-text
     joint_secretaries_json = None
-    if "joint_secretaries_text" in request.form:
+    joint_names = request.form.getlist("joint_name[]")
+    if joint_names:
+        joint_phones = request.form.getlist("joint_phone[]")
+        joint_emails = request.form.getlist("joint_email[]")
+        joints = []
+        for idx, raw_name in enumerate(joint_names):
+            name = (raw_name or "").strip()
+            if not name:
+                continue
+            phone = (joint_phones[idx] if idx < len(joint_phones) else "").strip()
+            email = (joint_emails[idx] if idx < len(joint_emails) else "").strip()
+            joints.append({"name": name, "phone": phone, "email": email})
+        joint_secretaries_json = json.dumps(joints)
+    elif "joint_secretaries_text" in request.form:
         joints = []
         for raw_line in request.form.get("joint_secretaries_text", "").splitlines():
             line = raw_line.strip()

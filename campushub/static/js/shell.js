@@ -75,6 +75,7 @@
     const notifBellBtn = document.getElementById("notifBellBtn");
     const notifDialog = document.getElementById("notifDialog");
     const notifDialogClose = document.getElementById("notifDialogClose");
+    const notifClearBtn = document.getElementById("notifClearBtn");
 
     function closeNotifDialog() {
         if (!notifDialog) return;
@@ -93,6 +94,32 @@
     }
     if (notifDialogClose) {
         notifDialogClose.addEventListener("click", closeNotifDialog);
+    }
+    if (notifClearBtn && notifDialog) {
+        notifClearBtn.addEventListener("click", function (event) {
+            event.stopPropagation();
+            const items = notifDialog.querySelectorAll("[data-uid]");
+            const uids = Array.from(items).map(el => el.getAttribute("data-uid")).filter(Boolean);
+
+            const listEl = document.getElementById("notifDialogList");
+            if (listEl) {
+                const empty = document.createElement("div");
+                empty.className = "notif-dialog-empty";
+                empty.textContent = "All caught up for today! New updates will appear here automatically.";
+                listEl.replaceWith(empty);
+            }
+            notifClearBtn.style.display = "none";
+            if (notifBellBtn) {
+                const badge = notifBellBtn.querySelector(".bell-badge");
+                if (badge) badge.remove();
+            }
+
+            fetch("/notifications/header/clear", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ uids: uids }),
+            }).catch(function () {});
+        });
     }
 
     document.addEventListener("click", function (event) {

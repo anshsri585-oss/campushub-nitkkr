@@ -1,8 +1,12 @@
 """Flask routes for the 6-category Notifications module."""
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from datetime import datetime, timedelta, timezone
+
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
 
 from . import service
+
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
 
 notifications_bp = Blueprint(
     "notifications",
@@ -59,6 +63,37 @@ def _render_category_page(category_slug):
 def index():
     """Default to Academic Notifications with all 6 category tabs visible."""
     return _render_category_page("academic")
+
+
+@notifications_bp.route("/header/clear", methods=["POST"])
+def clear_header_notifications():
+    """Manually clear today's header notification bell alerts for the current user session."""
+    today_str = datetime.now(IST_TZ).strftime("%Y-%m-%d")
+    payload = request.get_json(silent=True) or {}
+    incoming_uids = payload.get("uids") or []
+    if not isinstance(incoming_uids, list):
+        incoming_uids = []
+
+    existing = session.get("cleared_header_notifs")
+    if isinstance(existing, dict) and existing.get("date") == today_str:
+        cleared_set = set(existing.get("uids") or [])
+    else:
+        cleared_set = set()
+
+    for uid in incoming_uids:
+        if isinstance(uid, str) and uid.strip():
+            cleared_set.add(uid.strip())
+
+    # Also support clearing all current items if no specific UIDs were provided
+    if not incoming_uids:
+        cleared_set.add("__all_until_new__")
+
+    session["cleared_header_notifs"] = {
+        "date": today_str,
+        "uids": list(cleared_set),
+    }
+    session.modified = True
+    return jsonify({"ok": True, "cleared": len(cleared_set)})
 
 
 @notifications_bp.route("/<category>")
