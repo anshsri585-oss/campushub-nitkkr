@@ -638,6 +638,8 @@ def manage_edit_event(slug, event_id):
         except ValueError as err:
             flash(str(err), "error")
             return redirect(url_for("clubs.manage", slug=slug, panel="events", edit_event=event_id))
+    elif request.form.get("remove_image") == "1":
+        new_image_url = ""
 
     events_service.update_event(
         event_id,

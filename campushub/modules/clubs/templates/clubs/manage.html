@@ -317,7 +317,30 @@
                     </div>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
                         <div class="form-group"><label for="ev_reg">Google Form Link</label><input class="form-control" type="url" id="ev_reg" name="registration_url" value="{{ editing_event.registration_url or '' }}"></div>
-                        <div class="form-group"><label for="ev_img">Replace Banner Image (Optional)</label><input class="form-control" type="file" id="ev_img" name="image_file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+                        <div class="form-group">
+                            <label for="ev_img">Replace Banner Image (Optional)</label>
+                            <input class="form-control" type="file" id="ev_img" name="image_file" accept="image/png,image/jpeg,image/webp,image/gif">
+                            {% if editing_event.image_url %}
+                                <div style="margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff;">
+                                    <small style="display: block; color: var(--muted); margin-bottom: 6px; font-weight: 600;">
+                                        Current saved image (kept automatically unless you upload a new one):
+                                    </small>
+                                    {% if editing_event.image_url.startswith(('http://', 'https://', 'data:')) %}
+                                        <img src="{{ editing_event.image_url }}" alt="Current event banner"
+                                             style="width: 100%; max-height: 140px; object-fit: contain; border-radius: 6px; background: #f8f2f3;">
+                                    {% else %}
+                                        <img src="{{ url_for('static', filename=editing_event.image_url) }}" alt="Current event banner"
+                                             style="width: 100%; max-height: 140px; object-fit: contain; border-radius: 6px; background: #f8f2f3;">
+                                    {% endif %}
+                                    <label style="display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--danger-ink); cursor: pointer;">
+                                        <input type="checkbox" name="remove_image" value="1">
+                                        <span>Remove current image</span>
+                                    </label>
+                                </div>
+                            {% else %}
+                                <p class="form-hint">No banner image uploaded yet. Leave blank to keep default banner.</p>
+                            {% endif %}
+                        </div>
                     </div>
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                         <button type="submit" class="btn btn-primary">Save Event Changes</button>
