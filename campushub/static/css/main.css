@@ -2744,8 +2744,8 @@ body.menu-open .menu-button {
 
 .club-hero-desc {
     flex: 1;
-    min-width: 240px;
-    padding-left: 26px;
+    min-width: 180px;
+    padding-left: 22px;
     border-left: 1px solid var(--line);
     color: var(--ink-soft);
     font-size: 14.5px;
@@ -5210,7 +5210,7 @@ html {
     z-index: 1;
 }
 
-.page-main > :not(.club-page-blur-bg) {
+.page-main > :not(.club-page-blur-bg):not(.club-edit-modal-backdrop) {
     position: relative;
     z-index: 2;
 }
@@ -5462,9 +5462,9 @@ body {
 }
 
 .club-edit-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 240;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 950 !important;
     background: rgba(15, 18, 28, 0.54);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);

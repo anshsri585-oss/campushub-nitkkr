@@ -111,9 +111,6 @@
                 <button type="button" class="club-edit-tab" data-edit-tab="bearers" role="tab" aria-selected="false">
                     Office Bearers
                 </button>
-                <button type="button" class="club-edit-tab" data-edit-tab="contact" role="tab" aria-selected="false">
-                    Contact &amp; Venue
-                </button>
             </div>
 
             <div class="club-edit-modal-body">
@@ -204,21 +201,6 @@
                                 </div>
                             {% endfor %}
                         </div>
-                    </div>
-                </div>
-
-                <!-- Pane 3: Contact & Venue -->
-                <div class="club-edit-pane" data-edit-pane="contact" hidden>
-                    <div class="form-group">
-                        <label for="edit_club_email">Official Club Contact Email</label>
-                        <input class="form-control" type="email" id="edit_club_email" name="contact_email"
-                               value="{{ club.contact_email or '' }}" placeholder="club@nitkkr.ac.in">
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label for="edit_club_venue">Regular Meeting Venue</label>
-                        <input class="form-control" type="text" id="edit_club_venue" name="meeting_venue"
-                               value="{{ club.meeting_venue or '' }}" placeholder="e.g., Seminar Hall / Lab 2">
                     </div>
                 </div>
             </div>
