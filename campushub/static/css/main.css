@@ -5679,7 +5679,7 @@ body {
 .footer-developers {
     position: fixed;
     bottom: 5px;
-    right: 10px;
+    left: 10px;
     font-size: 8px;
     color: #999;
     opacity: 0.55;
