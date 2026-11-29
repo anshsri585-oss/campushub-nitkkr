@@ -184,6 +184,18 @@ CAMPUS_LOCATIONS = [
         "aliases": ["sports", "sports ground", "main ground", "ground", "stadium"],
     },
     {
+        "id": "nit-market",
+        "name": "NIT Market",
+        "x": 82.0,
+        "y": 63.0,
+        "status": "Campus Hub",
+        "title": "Shops, cafes & student hangout",
+        "description": "Campus market area with food stalls, stationery shops, cafes, and student gathering spots.",
+        "time": "8:00 AM – 10:00 PM",
+        "kind": "facility",
+        "aliases": ["nit market", "market", "campus market"],
+    },
+    {
         "id": "guest-house",
         "name": "NIT Guest House",
         "x": 80.0,
