@@ -5678,11 +5678,11 @@ body {
 }
 .footer-developers {
     position: absolute;
-    bottom: 5px;
+    bottom: 1px;
     left: 10px;
     font-size: 8px;
     font-weight: 600;
-    color: #999;
+    color: #000000;
     opacity: 0.55;
     background: transparent;
     pointer-events: none;
