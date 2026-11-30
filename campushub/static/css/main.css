@@ -5678,8 +5678,8 @@ body {
 }
 .footer-developers {
     position: absolute;
-    bottom: -4px;
-    left: 10px;
+    bottom: -10px;
+    left: 8px;
     font-size: 8px;
     font-weight: 600;
     color: #000000;
